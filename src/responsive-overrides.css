@@ -55,7 +55,6 @@ main #home .hero-slide-backdrop {
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
-    filter: blur(24px) brightness(0.7);
     transform: scale(1.08);
   }
 

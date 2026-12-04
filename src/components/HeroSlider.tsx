@@ -15,9 +15,7 @@ export const setHeroSlideImageLoaded = (slide: HTMLElement, loaded: boolean): vo
         source.srcset = source.dataset.mobileSrcset || '';
         if (desktopSource) desktopSource.srcset = desktopSource.dataset.desktopSrcset || '';
         image.src = image.dataset.desktopSrc || '';
-        const backdropSource = window.matchMedia(MOBILE_SLIDER_QUERY).matches
-            ? ''
-            : desktopSource?.dataset.desktopSrcset || image.dataset.desktopSrc || '';
+        const backdropSource = window.matchMedia(MOBILE_SLIDER_QUERY).matches ? '' : slide.dataset.backdropSrc || '';
         if (backdrop) backdrop.style.backgroundImage = backdropSource ? `url("${backdropSource}")` : '';
         return;
     }
@@ -37,10 +35,10 @@ function HeroSlider() {
 
         const updateLoadedSlides = () => {
             const activeIndex = Math.max(0, slides.findIndex((slide) => slide.classList.contains('is-active')));
-            const mobileLoadedIndices = new Set([activeIndex, (activeIndex + 1) % slides.length]);
+            const loadedIndices = new Set([activeIndex, (activeIndex + 1) % slides.length]);
 
             slides.forEach((slide, index) => {
-                setHeroSlideImageLoaded(slide, !mediaQuery.matches || mobileLoadedIndices.has(index));
+                setHeroSlideImageLoaded(slide, loadedIndices.has(index));
             });
         };
 
@@ -65,6 +63,7 @@ function HeroSlider() {
                     data-cta="تعرف علي المزيد"
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-1.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
@@ -84,6 +83,7 @@ function HeroSlider() {
                     data-cta="المزيد"
                     data-cta-ar="المزيد"
                     data-cta-en="More"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-2.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
@@ -103,6 +103,7 @@ function HeroSlider() {
                     data-cta="تعرف علي المزيد"
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-3.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
@@ -123,6 +124,7 @@ function HeroSlider() {
                     data-cta="تعرف علي المزيد"
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-4.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
@@ -142,6 +144,7 @@ function HeroSlider() {
                     data-cta="تعرف علي المزيد"
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-5.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
@@ -161,6 +164,7 @@ function HeroSlider() {
                     data-cta="فتح الخدمة"
                     data-cta-ar="فتح الخدمة"
                     data-cta-en="Open service"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-6.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
@@ -180,6 +184,7 @@ function HeroSlider() {
                     data-cta="زيارة المنصة الرقمية"
                     data-cta-ar="زيارة المنصة الرقمية"
                     data-cta-en="Visit the Digital Platform"
+                    data-backdrop-src="/image-variants/slider/backdrops/slide-7.webp"
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>

@@ -252,7 +252,6 @@ function HomePage() {
       let transitionTimeoutId: number | undefined;
       let autoplayStartTimeoutId: number | undefined;
       let autoplayLoadHandler: (() => void) | undefined;
-      const mobileSliderQuery = window.matchMedia('(max-width: 767px)');
       const getHorizontalDirection = (forward: boolean): HeroDirectionClass => {
         const isRtl = document.documentElement.dir === 'rtl';
         return forward === !isRtl ? 'dir-right' : 'dir-left';
@@ -299,12 +298,10 @@ function HomePage() {
         transitionTimeoutId = window.setTimeout(() => {
           current.classList.remove('is-active', 'is-leaving', 'dir-forward', 'dir-backward', 'dir-right', 'dir-left', 'dir-up', 'dir-down');
           next.classList.remove('is-entering', 'dir-forward', 'dir-backward', 'dir-right', 'dir-left', 'dir-up', 'dir-down');
-          if (mobileSliderQuery.matches) {
-            const followingSlide = (currentSlide + 1) % heroSlides.length;
-            heroSlides.forEach((slide, index) => {
-              setHeroSlideImageLoaded(slide, index === currentSlide || index === followingSlide);
-            });
-          }
+          const followingSlide = (currentSlide + 1) % heroSlides.length;
+          heroSlides.forEach((slide, index) => {
+            setHeroSlideImageLoaded(slide, index === currentSlide || index === followingSlide);
+          });
           transitionTimeoutId = undefined;
         }, transitionDurationMs);
 

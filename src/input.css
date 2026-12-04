@@ -295,7 +295,6 @@
     clip-path: inset(0 0 0 0 round 0);
     transition:
       filter 8400ms cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform, filter, clip-path;
   }
 
   .hero-slide picture,
@@ -389,6 +388,7 @@
     animation-duration: 1200ms;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: both;
+    will-change: opacity, transform, filter, clip-path;
   }
 
   .hero-slide.is-entering picture {
