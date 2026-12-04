@@ -381,7 +381,7 @@ function HomePage() {
       };
       const restartAutoplay = () => startAutoplay(6000);
 
-      startAutoplay(15000);
+      startAutoplay(10000);
 
       if (heroPrev) {
         const onPrevClick = () => {
