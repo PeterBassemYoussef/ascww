@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
 import { useSiteLanguage } from '../context/SiteLanguageContext';
+import { ADMIN_INFO_ENDPOINT } from '../utils/helpers';
 import type { AdminInfoResponse } from '../types';
 import organizationStructureData from '../data/organization-structure.json';
 
@@ -378,7 +379,7 @@ const INFOGRAPHIC_COLORS = [
     { from: '#1b4d49', to: '#2a6963', soft: '#e3eeec', badge: '#c9ddd9' },
     { from: '#4a2a64', to: '#683c89', soft: '#eee6f4', badge: '#dccfe7' }
 ];
-const ADMIN_INFO_API_URL = '/api/admin-info';
+const ADMIN_INFO_API_URL = ADMIN_INFO_ENDPOINT;
 const DEFAULT_SECTION_ID = ORGANIZATION_SECTIONS.find((section) => section.id === 'upper-management')?.id ?? ORGANIZATION_SECTIONS[0]?.id ?? '';
 
 function OrganizationStructurePage() {
@@ -928,9 +929,6 @@ function OrganizationStructurePage() {
                                         style={{ background: `linear-gradient(140deg, ${activePalette.from}, ${activePalette.to})` }}
                                     >
                                         <h2 className="text-lg font-extrabold text-white sm:text-xl">{translateSectionTitle(activeSection.title, isEnglish)}</h2>
-                                        {activeSection.leader ? (
-                                            <p className="mt-1 text-sm font-bold text-white">{translateMemberName(activeSection.leader, isEnglish)}</p>
-                                        ) : null}
                                     </header>
 
                                     <div className="space-y-4 p-4">
