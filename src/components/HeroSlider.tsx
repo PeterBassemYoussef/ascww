@@ -107,7 +107,7 @@ function HeroSlider() {
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
-                        <source media="(max-width: 767px)" data-mobile-srcset="/image-variants/slider/slide-3-mobile.webp" width={720} height={1304} />
+                        <source media="(max-width: 767px)" data-mobile-srcset="/image-variants/slider/slide-3-mobile-420.webp 420w, /image-variants/slider/slide-3-mobile-600.webp 600w, /image-variants/slider/slide-3-mobile.webp 720w" width={720} height={1304} />
                         <source media="(min-width: 768px)" type="image/avif" data-desktop-srcset="/image-variants/slider/slide-3-desktop.avif" width={800} height={450} />
                         <img data-desktop-src="/images/slider/3.webp" alt="محطة معالجة مياه الشرب" width={1600} height={900} loading="eager" {...{ fetchpriority: 'high' }} />
                     </picture>
@@ -128,7 +128,7 @@ function HeroSlider() {
                 >
                     <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
-                        <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-4-mobile.webp" width={828} height={1500} />
+                        <source media="(max-width: 767px)" data-mobile-srcset="/image-variants/slider/slide-4-mobile-420.webp 420w, /image-variants/slider/slide-4-mobile-600.webp 600w, /images/slider/slide-4-mobile.webp 828w" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/4.webp" alt="قاعة تدريب" width={1600} height={900} loading="lazy" />
                     </picture>
                 </div>

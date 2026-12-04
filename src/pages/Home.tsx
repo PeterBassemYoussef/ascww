@@ -336,40 +336,15 @@ function HomePage() {
       });
 
       let intervalId: number | undefined;
-      let autoplayReady = false;
+      const moveToNextAutoplaySlide = () => {
+        const nextIndex = (currentSlide + 1) % heroSlides.length;
+        const directionClass = autoplayDirections[autoplayDirectionIndex % autoplayDirections.length];
+        autoplayDirectionIndex += 1;
+        moveToSlide(nextIndex, directionClass);
+      };
       const startAutoplayInterval = () => {
-        intervalId = window.setInterval(() => {
-          const nextIndex = (currentSlide + 1) % heroSlides.length;
-          const directionClass = autoplayDirections[autoplayDirectionIndex % autoplayDirections.length];
-          autoplayDirectionIndex += 1;
-          moveToSlide(nextIndex, directionClass);
-        }, 6000);
+        intervalId = window.setInterval(moveToNextAutoplaySlide, 6000);
       };
-      const startAutoplay = () => {
-        if (heroSlides.length <= 1) return;
-        stopAutoplay();
-        if (autoplayReady) {
-          startAutoplayInterval();
-          return;
-        }
-
-        const beginAfterPageLoad = () => {
-          autoplayLoadHandler = undefined;
-          autoplayStartTimeoutId = window.setTimeout(() => {
-            autoplayStartTimeoutId = undefined;
-            autoplayReady = true;
-            startAutoplayInterval();
-          }, 3000);
-        };
-
-        if (document.readyState === 'complete') {
-          beginAfterPageLoad();
-        } else {
-          autoplayLoadHandler = beginAfterPageLoad;
-          window.addEventListener('load', beginAfterPageLoad, { once: true });
-        }
-      };
-
       const stopAutoplay = () => {
         if (intervalId !== undefined) {
           clearInterval(intervalId);
@@ -384,15 +359,36 @@ function HomePage() {
           autoplayLoadHandler = undefined;
         }
       };
+      const startAutoplay = (delayMs: number) => {
+        if (heroSlides.length <= 1) return;
+        stopAutoplay();
 
-      startAutoplay();
+        const beginAfterPageLoad = () => {
+          autoplayLoadHandler = undefined;
+          autoplayStartTimeoutId = window.setTimeout(() => {
+            autoplayStartTimeoutId = undefined;
+            moveToNextAutoplaySlide();
+            startAutoplayInterval();
+          }, delayMs);
+        };
+
+        if (document.readyState === 'complete') {
+          beginAfterPageLoad();
+        } else {
+          autoplayLoadHandler = beginAfterPageLoad;
+          window.addEventListener('load', beginAfterPageLoad, { once: true });
+        }
+      };
+      const restartAutoplay = () => startAutoplay(6000);
+
+      startAutoplay(15000);
 
       if (heroPrev) {
         const onPrevClick = () => {
           stopAutoplay();
           const nextIndex = (currentSlide - 1 + heroSlides.length) % heroSlides.length;
           moveToSlide(nextIndex, getHorizontalDirection(false));
-          startAutoplay();
+          restartAutoplay();
         };
         heroPrev.addEventListener('click', onPrevClick);
         cleanups.push(() => heroPrev.removeEventListener('click', onPrevClick));
@@ -403,7 +399,7 @@ function HomePage() {
           stopAutoplay();
           const nextIndex = (currentSlide + 1) % heroSlides.length;
           moveToSlide(nextIndex, getHorizontalDirection(true));
-          startAutoplay();
+          restartAutoplay();
         };
         heroNext.addEventListener('click', onNextClick);
         cleanups.push(() => heroNext.removeEventListener('click', onNextClick));
@@ -415,7 +411,7 @@ function HomePage() {
           stopAutoplay();
           const directionClass = getHorizontalDirection(dotIndex > currentSlide);
           moveToSlide(dotIndex, directionClass);
-          startAutoplay();
+          restartAutoplay();
         };
         dot.addEventListener('click', onDotClick);
         cleanups.push(() => dot.removeEventListener('click', onDotClick));
@@ -447,7 +443,7 @@ function HomePage() {
         stopAutoplay();
         const nextIndex = (currentSlide + (forward ? 1 : -1) + heroSlides.length) % heroSlides.length;
         moveToSlide(nextIndex, getHorizontalDirection(forward));
-        startAutoplay();
+        restartAutoplay();
       };
       const onHeroTouchCancel = () => {
         touchStart = undefined;
