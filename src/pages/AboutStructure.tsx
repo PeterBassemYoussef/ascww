@@ -2,26 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
 import { useSiteLanguage } from '../context/SiteLanguageContext';
+import type { AdminInfoResponse } from '../types';
+import organizationStructureData from '../data/organization-structure.json';
 
 type Member = {
-    name: string;
     role: string;
 };
 
 type OrgSection = {
     id: string;
     title: string;
+    leader?: string;
     members: Member[];
 };
 
-type OrganizationStructureData = {
-    sections?: OrgSection[];
-};
-
-const ORGANIZATION_STRUCTURE_DATA_URL = '/data/organization-structure.json';
-
-const isVacantMember = (member: Member) =>
-    member.name.includes('شاغر') || member.role.includes('شاغر');
+const ORGANIZATION_SECTIONS: OrgSection[] = organizationStructureData.sections;
 
 const normalizeArabicText = (value: string) =>
     value
@@ -50,180 +45,6 @@ const normalizeEnglishText = (value: string) =>
 const normalizeSearchText = (value: string, isEnglish: boolean) =>
     isEnglish ? normalizeEnglishText(value) : normalizeArabicText(value);
 
-const FALLBACK_ORGANIZATION_SECTIONS: OrgSection[] = [
-    {
-        id: 'upper-management',
-        title: 'الإدارة العليا',
-        members: [
-            { name: 'مهندس / محمود شحاته محمد', role: 'رئيس مجلس الإدارة والعضو المنتدب.' },
-            { name: 'أ / لبنى أحمد عبدالله', role: 'نائب رئيس مجلس الإدارة للشئون المالية والإدارية ورئيس القطاع المالي.' },
-            { name: 'م / بهاء عبد المنجي حسن أبو النجا', role: 'نائب رئيس مجلس الإدارة للشئون الفنية ورئيس قطاع الدعم الفني.' }
-        ]
-    },
-    {
-        id: 'general-management',
-        title: 'الإدارات العامة',
-        members: [
-            { name: 'أ / عبد المنعم حسني محمد', role: 'الإدارة العامة للمراجعة الداخلية والتفتيش.' },
-            { name: 'لواء / بهاء أحمد علي بخيت', role: 'الإدارة العامة للسلامة والصحة المهنية.' },
-            { name: 'أ / غادة مصطفى محمد', role: 'الإدارة العامة للتحليل الاقتصادي.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للخدمات الفنية.' },
-            { name: 'لواء / محمد يسري يحيى', role: 'الإدارة العامة للأمن بالوادي الجديد.' },
-            { name: 'أ / حسين سيد حسين', role: 'الإدارة العامة لمكتب رئيس مجلس الإدارة.' },
-            { name: 'أ / إيمان حامد مرغني', role: 'الإدارة العامة للشئون القانونية.' },
-            { name: 'أ / آمال جميل جاد', role: 'الإدارة العامة للعلاقات العامة والتوعية.' },
-            { name: 'أ / مؤمن محمد نشأت', role: 'الإدارة العامة لتكنولوجيا المعلومات.' },
-            { name: 'م / هشام عبد الفتاح مصطفى', role: 'الإدارة العامة للتعاون الدولي.' },
-            { name: 'أ / إبراهيم محمد أبو العلا', role: 'الإدارة العامة لشئون مجلس الإدارة.' },
-            { name: 'خالد محمد محمود فرغلي', role: 'الإدارة العامة للأمن بأسيوط.' },
-            { name: 'م / عمرو عوض حسين', role: 'الإدارة العامة للمكتب الفني.' },
-            { name: 'م / عبير كمال عبد الظاهر', role: 'الإدارة العامة للأملاك.' }
-        ]
-    },
-    {
-        id: 'projects',
-        title: 'قطاع المشروعات',
-        members: [
-            { name: 'م / محمد عثمان عبد العزيز', role: 'رئيس قطاع المشروعات.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للتنفيذ الذاتي.' },
-            { name: 'م / عبد الله عمر أحمد', role: 'الإدارة العامة لتنفيذ المشروعات.' },
-            { name: 'م / حنان ناجح عبد السيد', role: 'الإدارة العامة لبحوث المشروعات.' },
-            { name: 'م / فاطمة كامل حسين', role: 'الإدارة العامة للمراجعة الفنية.' }
-        ]
-    },
-    {
-        id: 'technical-support',
-        title: 'قطاع الدعم الفني',
-        members: [
-            { name: 'م / بهاء عبد المنجي حسن', role: 'رئيس قطاع الدعم الفني.' },
-            { name: 'م / شيماء جمال أحمد', role: 'مدير الإدارة العامة للدعم الفني مياه.' },
-            { name: 'م / زينب محمد عبد اللطيف', role: 'الإدارة العامة للكهرباء وترشيد الطاقة.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للاحتياجات.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للدعم الفني صرف.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للإسكادا.' }
-        ]
-    },
-    {
-        id: 'new-valley',
-        title: 'قطاع الوادي الجديد',
-        members: [
-            { name: 'م / حسام أحمد علي', role: 'رئيس قطاع الوادي الجديد.' },
-            { name: 'م / أحمد محمد عبد الوهاب', role: 'الإدارة العامة لمنطقة الخارجة.' },
-            { name: 'م / محمد حسين علي', role: 'الإدارة العامة لمنطقة الداخلة.' },
-            { name: '(شاغر)', role: 'الإدارة العامة لمنطقة باريس.' },
-            { name: '(شاغر)', role: 'الإدارة العامة لمنطقة الفرافرة.' },
-            { name: '(شاغر)', role: 'الإدارة العامة لمنطقة بلاط.' }
-        ]
-    },
-    {
-        id: 'north-sector',
-        title: 'قطاع شمال',
-        members: [
-            { name: 'م / محسن فوزي كامل', role: 'رئيس قطاع شمال.' },
-            { name: 'أ / أشرف صلاح عبد الحميد', role: 'الإدارة العامة لمنطقة ديروط.' },
-            { name: 'م / عصام أحمد عبد المنعم', role: 'الإدارة العامة لمنطقة القوصية.' },
-            { name: 'م / مروة جمعة أحمد', role: 'الإدارة العامة لمنطقة منفلوط.' }
-        ]
-    },
-    {
-        id: 'south-sector',
-        title: 'قطاع جنوب',
-        members: [
-            { name: 'م / مرفت زوزو متري', role: 'رئيس قطاع جنوب.' },
-            { name: 'م / أحمد زكريا محمود', role: 'الإدارة العامة لمنطقة أبوتيج.' },
-            { name: 'م / رامز شوقي إسحاق', role: 'الإدارة العامة لمنطقة صدفا.' },
-            { name: 'م / رمضان عبد العظيم محمد', role: 'الإدارة العامة لمنطقة الغنايم.' }
-        ]
-    },
-    {
-        id: 'middle-sector',
-        title: 'قطاع وسط',
-        members: [
-            { name: 'م / حسام رفعت حكيم', role: 'رئيس قطاع وسط.' },
-            { name: 'م / كريم محمد محمد أحمد', role: 'الإدارة العامة لمنطقة غرب.' },
-            { name: 'م / محمد عبد الرشيد موسى', role: 'الإدارة العامة لمنطقة مركز أسيوط بحري.' },
-            { name: 'م / مصطفى صلاح فراج', role: 'الإدارة العامة لمنطقة مركز أسيوط قبلي.' },
-            { name: 'م / أحمد محمد علي', role: 'الإدارة العامة لمنطقة شرق.' }
-        ]
-    },
-    {
-        id: 'financial-sector',
-        title: 'القطاع المالي',
-        members: [
-            { name: 'أ / لبنى أحمد عبدالله', role: 'رئيس القطاع المالي.' },
-            { name: 'أ / شيماء حسين عبدالله', role: 'الإدارة العامة للعقود والمشتريات.' },
-            { name: 'أ / هبه الله محمود أحمد', role: 'الإدارة العامة للمراجعة العامة.' },
-            { name: 'أ / سيدة صاوى عبد العليم', role: 'الإدارة العامة للتكاليف والأصول.' },
-            { name: 'أ / عبدالناصر حسن علي', role: 'الإدارة العامة للحسابات العامة.' },
-            { name: 'أ / عبدالوهاب ماهر عبدالرحيم', role: 'الإدارة العامة للمخازن.' },
-            { name: 'أ / عواطف فرغلي محمد', role: 'الإدارة العامة للموازنة.' },
-            { name: 'أ / أحمد جمال جلال', role: 'الإدارة العامة للمتابعة المالية.' }
-        ]
-    },
-    {
-        id: 'commercial-sector',
-        title: 'القطاع التجاري',
-        members: [
-            { name: 'أ / همت مصطفى محمود', role: 'رئيس القطاع التجاري.' },
-            { name: 'أ / لبنى عثمان فياض', role: 'الإدارة العامة للإيرادات والتحصيل.' },
-            { name: 'أ / نهى أحمد أبو ضيف', role: 'الإدارة العامة لإصدار الفواتير.' },
-            { name: 'أ / محمد خليفة حفنى', role: 'الإدارة العامة للمصالح الحكومية وكبار المشتركين.' },
-            { name: 'أ / محمد أحمد حسين', role: 'الإدارة العامة للعدادات والاشتراكات.' },
-            { name: '(شاغر)', role: 'الإدارة العامة لخدمة العملاء.' },
-            { name: 'أ / محمود تمام علي', role: 'الإدارة العامة للمخالفات والخلسة.' }
-        ]
-    },
-    {
-        id: 'hr-sector',
-        title: 'قطاع الموارد البشرية',
-        members: [
-            { name: 'لواء / ياسر حسن محمد', role: 'رئيس قطاع الموارد البشرية.' },
-            { name: 'أ / عماد محمد حسين', role: 'الإدارة العامة للموارد البشرية.' },
-            { name: 'أ / إسلام محمد محمد', role: 'الإدارة العامة للتدريب.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للشئون الإدارية.' }
-        ]
-    },
-    {
-        id: 'planning',
-        title: 'قطاع التخطيط',
-        members: [
-            { name: 'م / محمد مصطفى محمد', role: 'رئيس قطاع التخطيط.' },
-            { name: 'م / مروة زكريا عرفان', role: 'الإدارة العامة للتخطيط وتطوير الأداء المؤسسي.' },
-            { name: 'م / مروة حسنى دياب', role: 'الإدارة العامة للمخطط العام.' },
-            { name: 'م / فاطمة كمال عبدالحكم', role: 'الإدارة العامة للتحليل الهيدروليكي.' },
-            { name: 'م / مروة أحمد محمود', role: 'الإدارة العامة للمياه غير محاسب عليها وتقليل الفاقد والقياسات.' },
-            { name: 'م / أسماء مصطفى كامل', role: 'الإدارة العامة الفنية للأصول.' },
-            { name: 'أ / زينب رمضان عبدالباقي', role: 'الإدارة العامة للـ GIS.' },
-            { name: 'ك / عاطف محمد جاد', role: 'الإدارة العامة للبحوث والتطوير.' }
-        ]
-    },
-    {
-        id: 'labs-quality',
-        title: 'قطاع المعامل والجودة',
-        members: [
-            { name: 'ك / إسلام محمد حسانين', role: 'رئيس قطاع المعامل والجودة.' },
-            { name: 'ك / مصطفى محمد عليوه', role: 'الإدارة العامة للصرف الصناعي.' },
-            { name: 'ك / كمال محمد عبدالحميد', role: 'الإدارة العامة لمعامل محطات مياه الشرب.' },
-            { name: '(شاغر)', role: 'الإدارة العامة لمعامل محطات الصرف الصحي.' },
-            { name: 'ك / محمد أحمد ثابت', role: 'الإدارة العامة لسلامة ومأمونية مياه الشرب ومأمونية الصرف الصحي.' },
-            { name: '(شاغر)', role: 'الإدارة العامة للمعمل المركزي لتحاليل الصرف الصحي.' },
-            { name: 'ك / محمد عبدالجابر أحمد', role: 'الإدارة العامة لضبط الجودة وشئون البيئة.' },
-            { name: 'ك / محمد عاطف أحمد', role: 'الإدارة العامة للمعمل المركزي لمياه الشرب.' }
-        ]
-    },
-    {
-        id: 'east-sector',
-        title: 'قطاع شرق',
-        members: [
-            { name: 'ك / محمد عبدالتواب عبدالحافظ', role: 'رئيس قطاع شرق.' },
-            { name: 'م / أحمد كمال محمد حرويه', role: 'الإدارة العامة لمنطقة الفتح.' },
-            { name: 'م / أحمد جمال شحاته', role: 'الإدارة العامة لمنطقة أبنوب.' },
-            { name: 'م / إبراهيم عبدالله حلمي', role: 'الإدارة العامة لمنطقة البداري.' },
-            { name: 'م / عبدالرحمن طلعت عبدالرحمن', role: 'الإدارة العامة لمنطقة ساحل سليم.' }
-        ]
-    }
-];
-
 const SECTION_TITLE_TRANSLATIONS: Record<string, string> = {
     'الإدارة العليا': 'Executive Management',
     'الإدارات العامة': 'General Departments',
@@ -245,7 +66,7 @@ const ROLE_TRANSLATIONS: Record<string, string> = {
     'رئيس مجلس الإدارة والعضو المنتدب.': 'Chairman of the Board and Managing Director.',
     'نائب رئيس مجلس الإدارة للشئون المالية والإدارية ورئيس القطاع المالي.': 'Deputy Chairman for Financial and Administrative Affairs and Head of the Financial Sector.',
     'نائب رئيس مجلس الإدارة للشئون الفنية ورئيس قطاع الدعم الفني.': 'Deputy Chairman for Technical Affairs and Head of the Technical Support Sector.',
-    'الإدارة العامة للمراجعة الداخلية والتفتيش.': 'General Department of Internal Audit and Inspection.',
+    'الإدارة العامة للمراجعة الداخلية والحوكمة.': 'General Department of Internal Audit and Governance.',
     'الإدارة العامة للسلامة والصحة المهنية.': 'General Department of Occupational Safety and Health.',
     'الإدارة العامة للتحليل الاقتصادي.': 'General Department of Economic Analysis.',
     'الإدارة العامة للخدمات الفنية.': 'General Department of Technical Services.',
@@ -297,6 +118,11 @@ const ROLE_TRANSLATIONS: Record<string, string> = {
     'الإدارة العامة للمخازن.': 'General Department of Stores.',
     'الإدارة العامة للموازنة.': 'General Department of Budget.',
     'الإدارة العامة للمتابعة المالية.': 'General Department of Financial Follow-up.',
+    'الإدارة العامة للاستثمار وتنمية الموارد.': 'General Department of Investment and Resource Development.',
+    'الإدارة العامة لمراجعة الإيرادات.': 'General Department of Revenue Audit.',
+    'الإدارة العامة للشئون التجارية المركزية.': 'General Department of Central Commercial Affairs.',
+    'الإدارة العامة للعدادات.': 'General Department of Meters.',
+    'الإدارة العامة للمخالفات.': 'General Department of Violations.',
     'رئيس القطاع التجاري.': 'Head of the Commercial Sector.',
     'الإدارة العامة للإيرادات والتحصيل.': 'General Department of Revenue and Collection.',
     'الإدارة العامة لإصدار الفواتير.': 'General Department of Billing.',
@@ -534,28 +360,6 @@ const translateMemberName = (name: string, isEnglish: boolean) => {
     return transliterateArabicName(name);
 };
 
-const isMember = (value: unknown): value is Member => {
-    if (!value || typeof value !== 'object') return false;
-    const member = value as Member;
-    return typeof member.name === 'string' && typeof member.role === 'string';
-};
-
-const isOrgSection = (value: unknown): value is OrgSection => {
-    if (!value || typeof value !== 'object') return false;
-    const section = value as OrgSection;
-    return (
-        typeof section.id === 'string' &&
-        typeof section.title === 'string' &&
-        Array.isArray(section.members) &&
-        section.members.every(isMember)
-    );
-};
-
-const getSectionsFromData = (data: OrganizationStructureData) =>
-    Array.isArray(data.sections) && data.sections.every(isOrgSection)
-        ? data.sections
-        : null;
-
 const INFOGRAPHIC_COLORS = [
     { from: '#003049', to: '#005b7f', soft: '#e3edf2', badge: '#c7dbe5' },
     { from: '#7a3e2e', to: '#a65943', soft: '#f2e7e2', badge: '#e5d2cb' },
@@ -574,8 +378,8 @@ const INFOGRAPHIC_COLORS = [
     { from: '#1b4d49', to: '#2a6963', soft: '#e3eeec', badge: '#c9ddd9' },
     { from: '#4a2a64', to: '#683c89', soft: '#eee6f4', badge: '#dccfe7' }
 ];
-const ORGANIZATION_PDF_DOWNLOAD_URL = 'https://backend.ascww.org/api/admin-structure/download';
-const DEFAULT_SECTION_ID = FALLBACK_ORGANIZATION_SECTIONS.find((section) => section.id === 'upper-management')?.id ?? FALLBACK_ORGANIZATION_SECTIONS[0]?.id ?? '';
+const ADMIN_INFO_API_URL = '/api/admin-info';
+const DEFAULT_SECTION_ID = ORGANIZATION_SECTIONS.find((section) => section.id === 'upper-management')?.id ?? ORGANIZATION_SECTIONS[0]?.id ?? '';
 
 function OrganizationStructurePage() {
     const { language } = useSiteLanguage();
@@ -589,48 +393,61 @@ function OrganizationStructurePage() {
     const [activeSectionId, setActiveSectionId] = useState<string>(DEFAULT_SECTION_ID);
     const [query, setQuery] = useState('');
     const [selectedLineSectionId, setSelectedLineSectionId] = useState<string | null>(DEFAULT_SECTION_ID);
-    const [organizationSections, setOrganizationSections] = useState<OrgSection[]>(FALLBACK_ORGANIZATION_SECTIONS);
+    const [adminInfo, setAdminInfo] = useState<AdminInfoResponse | null>(null);
+    const [adminInfoLoading, setAdminInfoLoading] = useState(true);
+    const [adminInfoError, setAdminInfoError] = useState<string | null>(null);
 
     useEffect(() => {
-        let isMounted = true;
-
-        const loadOrganizationSections = async () => {
+        const controller = new AbortController();
+        let isActive = true;
+        const loadAdminInfo = async () => {
             try {
-                const response = await fetch(ORGANIZATION_STRUCTURE_DATA_URL, { cache: 'no-cache' });
-                if (!response.ok) return;
-
-                const data = await response.json() as OrganizationStructureData;
-                const sections = getSectionsFromData(data);
-                if (sections && isMounted) {
-                    setOrganizationSections(sections);
+                const response = await fetch(ADMIN_INFO_API_URL, {
+                    signal: controller.signal,
+                    cache: 'no-store'
+                });
+                if (!response.ok) {
+                    throw new Error(`Request failed with status ${response.status}`);
                 }
-            } catch {
-                // Keep the built-in fallback data if the editable JSON is unavailable or malformed.
+
+                const payload: unknown = await response.json();
+                if (!payload || typeof payload !== 'object') {
+                    throw new Error('The API returned an invalid response');
+                }
+
+                const data = payload as Record<string, unknown>;
+                if (typeof data.boss_title !== 'string' || typeof data.boss_name !== 'string') {
+                    throw new Error('The API response is missing boss_title or boss_name');
+                }
+                const bossTitle = data.boss_title.trim();
+                const bossName = data.boss_name.trim();
+                if (!bossTitle || !bossName) {
+                    throw new Error('The API response contains an empty boss_title or boss_name');
+                }
+
+                if (isActive) {
+                    setAdminInfo({
+                        boss_title: bossTitle,
+                        boss_name: bossName
+                    });
+                }
+            } catch (error) {
+                if (!isActive || controller.signal.aborted) return;
+                setAdminInfoError(error instanceof Error ? error.message : 'Unknown API error');
+            } finally {
+                if (isActive) setAdminInfoLoading(false);
             }
         };
 
-        void loadOrganizationSections();
+        void loadAdminInfo();
 
         return () => {
-            isMounted = false;
+            isActive = false;
+            controller.abort();
         };
     }, []);
 
-    const normalizedSections = useMemo(
-        () =>
-            organizationSections.map((section) => ({
-                ...section,
-                members: [
-                    ...section.members.filter((member) => !isVacantMember(member)),
-                    ...section.members.filter((member) => isVacantMember(member))
-                ]
-            })),
-        [organizationSections]
-    );
-    const chairman = useMemo(
-        () => normalizedSections.flatMap((section) => section.members).find((member) => member.role.includes('رئيس مجلس الإدارة')),
-        [normalizedSections]
-    );
+    const normalizedSections = ORGANIZATION_SECTIONS;
 
     const normalizedQuery = normalizeSearchText(query, isEnglish);
     const filteredSections = useMemo(() => {
@@ -676,7 +493,7 @@ function OrganizationStructurePage() {
     }, [activeSectionId, filteredSections, normalizedQuery, selectedLineSectionId]);
 
     const activeSection = filteredSections.find((section) => section.id === activeSectionId) ?? filteredSections[0] ?? normalizedSections[0];
-    const activeSectionMembers = (activeSection?.members ?? []).filter((member) => !isVacantMember(member));
+    const activeSectionMembers = activeSection?.members ?? [];
     const activeSectionIndex = activeSection ? normalizedSections.findIndex((section) => section.id === activeSection.id) : -1;
     const activePalette = INFOGRAPHIC_COLORS[(activeSectionIndex >= 0 ? activeSectionIndex : 0) % INFOGRAPHIC_COLORS.length];
     const sectionAccentColorMap = useMemo(
@@ -696,8 +513,8 @@ function OrganizationStructurePage() {
     const centerY = mapHeight / 2;
     const mapHorizontalBias = -40;
     const chairmanCenterX = centerX + mapHorizontalBias;
-    const centerCardWidth = 220;
-    const centerCardHeight = 98;
+    const centerCardWidth = 200;
+    const centerCardHeight = 112;
     const nodeWidth = 180;
     const nodeHeight = 88;
     const nodeHorizontalGap = 60;
@@ -830,7 +647,6 @@ function OrganizationStructurePage() {
             node.y += appliedShiftY;
         });
 
-        // Keep result cards visible after search recentering; prevent overlap with the chairman card.
         nodes.forEach((node) => {
             const dxFromCenter = node.x - centerX;
             const dyFromCenter = node.y - centerY;
@@ -845,6 +661,18 @@ function OrganizationStructurePage() {
             node.x = Math.min(clampMaxX, Math.max(clampMinX, node.x));
             node.y = Math.min(clampMaxY, Math.max(clampMinY, node.y));
         });
+
+        const projectsSectorNode = nodes.find((node) => node.section.id === 'projects');
+        const southSectorNode = nodes.find((node) => node.section.id === 'south-sector');
+        if (southSectorNode && projectsSectorNode) {
+            southSectorNode.y = projectsSectorNode.y;
+        }
+
+        const technicalSupportNode = nodes.find((node) => node.section.id === 'technical-support');
+        const northSectorNode = nodes.find((node) => node.section.id === 'north-sector');
+        if (technicalSupportNode && northSectorNode) {
+            technicalSupportNode.y = northSectorNode.y;
+        }
 
         return nodes;
     }, [
@@ -926,6 +754,19 @@ function OrganizationStructurePage() {
         nodeWidth
     ]);
 
+    const chairmanDetails = adminInfoLoading ? (
+        <p className="mt-2 text-xs font-semibold leading-5 text-slate-600">{t('جاري تحميل البيانات...', 'Loading details...')}</p>
+    ) : adminInfoError ? (
+        <p className="mt-2 text-xs font-semibold leading-5 text-red-700" title={adminInfoError}>
+            {t('تعذر تحميل بيانات رئيس مجلس الإدارة.', 'Unable to load chairman details.')}
+        </p>
+    ) : (
+        <>
+            <p className="mt-2 text-xs font-semibold leading-5 text-slate-600">{adminInfo?.boss_title}</p>
+            <p className="mt-1 text-sm font-bold leading-5 text-slate-900">{adminInfo?.boss_name ? translateMemberName(adminInfo.boss_name, isEnglish) : ''}</p>
+        </>
+    );
+
     return (
         <>
             <Header />
@@ -965,9 +806,7 @@ function OrganizationStructurePage() {
                                         </div>
                                     </div>
                                     <a
-                                        href={ORGANIZATION_PDF_DOWNLOAD_URL}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                        href="https://backend.ascww.org/api/admin-structure/download"
                                         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0a3555] px-4 text-center text-sm font-extrabold text-white transition hover:bg-[#082b47] sm:w-auto"
                                     >
                                         {t('تحميل ملف الهيكل التنظيمي (PDF)', 'Download organizational structure file (PDF)')}
@@ -977,7 +816,12 @@ function OrganizationStructurePage() {
 
                             <section className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5">
                                 <h2 className="text-lg font-extrabold text-slate-800 sm:text-xl">{t('الخريطة الذهنية للهيكل التنظيمي', 'Organizational structure mind map')}</h2>
-                                <p className="mt-1 text-center text-sm text-slate-600">{t('ارشادات تصفح الخريطة : اضغط على أي كرت لعرض الأسماء والوظائف الخاصة به بالاسفل مع تثبيت خط الربط من رئيس مجلس الإدارة.', 'Map navigation tips: click any card to display its names and job titles below while keeping the connection line from the Chairman fixed.')}</p>
+                                <p className="mt-1 text-center text-sm text-slate-600">{t('اضغط على أي كرت لعرض الإدارات التابعة له بالأسفل مع تثبيت خط الربط من رئيس مجلس الإدارة.', 'Select any card to view its departments below while keeping the connection line from the Chairman fixed.')}</p>
+
+                                <article className="mt-4 rounded-2xl border border-slate-300 bg-slate-50 p-4 text-center shadow-sm md:hidden" aria-live="polite">
+                                    <h3 className="text-sm font-extrabold leading-5 text-[#0a3555]">{t('رئيس مجلس الإدارة', 'Chairman of the Board')}</h3>
+                                    {chairmanDetails}
+                                </article>
 
                                 <div className="org-map-mobile mt-5 space-y-3 md:hidden">
                                     {filteredSections.map((section) => {
@@ -1033,11 +877,12 @@ function OrganizationStructurePage() {
                                             </svg>
 
                                             <article
+                                                aria-live="polite"
                                                 className="absolute z-20 flex flex-col justify-center rounded-2xl border border-slate-300 bg-white p-3 text-center shadow-lg"
                                                 style={{ top: centerY - (centerCardHeight / 2), left: chairmanCenterX - (centerCardWidth / 2), width: centerCardWidth, height: centerCardHeight }}
                                             >
-                                                <h3 className="mt-1 text-sm font-extrabold text-[#0a3555]">{t('رئيس مجلس الإدارة', 'Chairman of the Board')}</h3>
-                                                <p className="mt-1 text-xs font-semibold text-slate-700">{chairman?.name ? translateMemberName(chairman.name, isEnglish) : t('غير محدد', 'Not specified')}</p>
+                                                <h3 className="text-sm font-extrabold leading-5 text-[#0a3555]">{t('رئيس مجلس الإدارة', 'Chairman of the Board')}</h3>
+                                                {chairmanDetails}
                                             </article>
 
                                             {visibleRingNodes.map(({ section, x, y }) => {
@@ -1083,28 +928,19 @@ function OrganizationStructurePage() {
                                         style={{ background: `linear-gradient(140deg, ${activePalette.from}, ${activePalette.to})` }}
                                     >
                                         <h2 className="text-lg font-extrabold text-white sm:text-xl">{translateSectionTitle(activeSection.title, isEnglish)}</h2>
+                                        {activeSection.leader ? (
+                                            <p className="mt-1 text-sm font-bold text-white">{translateMemberName(activeSection.leader, isEnglish)}</p>
+                                        ) : null}
                                     </header>
 
                                     <div className="space-y-4 p-4">
-                                        <div className="flex flex-wrap gap-2">
-                                            {activeSectionMembers.slice(0, 6).map((member) => (
-                                                <span
-                                                    key={`${activeSection.id}-${member.name}-role`}
-                                                    className="rounded-full border px-2 py-1 text-[11px] font-bold text-slate-700"
-                                                    style={{ backgroundColor: activePalette.soft, borderColor: '#dbeafe' }}
-                                                >
-                                                    {translateRole(member.role, isEnglish)}
-                                                </span>
-                                            ))}
-                                        </div>
                                         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                             {activeSectionMembers.map((member) => (
                                                 <li
-                                                    key={`${activeSection.id}-${member.name}`}
+                                                    key={`${activeSection.id}-${member.role}`}
                                                     className="rounded-xl border border-slate-200 bg-slate-50 p-3"
                                                 >
-                                                    <p className="text-sm font-extrabold text-slate-800">{translateMemberName(member.name, isEnglish)}</p>
-                                                    <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm">{translateRole(member.role, isEnglish)}</p>
+                                                    <p className="text-sm font-extrabold text-slate-800">{translateRole(member.role, isEnglish)}</p>
                                                 </li>
                                             ))}
                                         </ul>
