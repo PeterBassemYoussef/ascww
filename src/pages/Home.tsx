@@ -34,12 +34,14 @@ function HomePage() {
   const [adminInfo, setAdminInfo] = useState<AdminInfoResponse | null>(null);
   const [adminInfoLoading, setAdminInfoLoading] = useState(true);
   const [adminInfoError, setAdminInfoError] = useState<string | null>(null);
+  const [shouldLoadAdminInfo, setShouldLoadAdminInfo] = useState(false);
   const [latestNews, setLatestNews] = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [shouldLoadNews, setShouldLoadNews] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const loadAdminInfoWhenVisible = useCallback(() => setShouldLoadAdminInfo(true), []);
   const loadNewsWhenVisible = useCallback(() => setShouldLoadNews(true), []);
 
   const dismissServicesPrompt = () => {
@@ -71,6 +73,8 @@ function HomePage() {
   }, [showServicesPrompt]);
 
   useEffect(() => {
+    if (!shouldLoadAdminInfo) return;
+
     const controller = new AbortController();
     let active = true;
     const loadAdminInfo = async () => {
@@ -94,7 +98,7 @@ function HomePage() {
       active = false;
       controller.abort();
     };
-  }, [language]);
+  }, [language, shouldLoadAdminInfo]);
 
   useEffect(() => {
     if (!shouldLoadNews) return;
@@ -472,7 +476,7 @@ function HomePage() {
   }, [language, navigate]);
 
   useEffect(() => {
-    const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+    const observerOptions = { root: null, rootMargin: '0px 0px 100px 0px', threshold: 0 };
     const observer = new IntersectionObserver((entries, obs) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -490,13 +494,29 @@ function HomePage() {
       });
     }, observerOptions);
 
-    const elements = document.querySelectorAll('.animate-on-scroll');
-    elements.forEach((el) => {
-      observer.observe(el);
-    });
+    const observeTargets = (root: ParentNode) => {
+      if (root instanceof Element && root.matches('.animate-on-scroll') && !root.classList.contains('in-view')) {
+        observer.observe(root);
+      }
 
-    return () => observer.disconnect();
-  }, [latestNews, newsLoading]);
+      root.querySelectorAll('.animate-on-scroll:not(.in-view)').forEach((element) => observer.observe(element));
+    };
+
+    observeTargets(document);
+    const mutationObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof Element) observeTargets(node);
+        });
+      });
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      mutationObserver.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -584,6 +604,7 @@ function HomePage() {
           adminInfo={adminInfo}
           adminInfoLoading={adminInfoLoading}
           adminInfoError={adminInfoError}
+          onNearViewport={loadAdminInfoWhenVisible}
         />
       </Suspense>
       <Suspense

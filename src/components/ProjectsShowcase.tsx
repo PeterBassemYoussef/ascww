@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProjectItem } from '../types';
 import {
@@ -21,8 +21,33 @@ function ProjectsShowcase() {
     const [projectsLoading, setProjectsLoading] = useState(true);
     const [projectsError, setProjectsError] = useState<string | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [shouldLoadProjects, setShouldLoadProjects] = useState(false);
+    const sectionRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
+        const section = sectionRef.current;
+        if (!section || typeof IntersectionObserver === 'undefined') {
+            setShouldLoadProjects(true);
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setShouldLoadProjects(true);
+                    observer.disconnect();
+                }
+            },
+            { rootMargin: '200px 0px' },
+        );
+        observer.observe(section);
+
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!shouldLoadProjects) return;
+
         const controller = new AbortController();
         let active = true;
 
@@ -71,7 +96,7 @@ function ProjectsShowcase() {
             active = false;
             controller.abort();
         };
-    }, [language]);
+    }, [language, shouldLoadProjects]);
 
     useEffect(() => {
         if (projects.length <= 1) return;
@@ -92,7 +117,7 @@ function ProjectsShowcase() {
 
     if (projectsLoading) {
         return (
-            <section id="home-projects" className="bg-white py-12 sm:py-14">
+            <section ref={sectionRef} id="home-projects" className="bg-white py-12 sm:py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-slate-600">
                         {t('جاري تحميل المشاريع...', 'Loading projects...')}
@@ -104,7 +129,7 @@ function ProjectsShowcase() {
 
     if (projectsError) {
         return (
-            <section id="home-projects" className="bg-white py-12 sm:py-14">
+            <section ref={sectionRef} id="home-projects" className="bg-white py-12 sm:py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center font-semibold text-amber-800">
                         {projectsError}
@@ -129,7 +154,7 @@ function ProjectsShowcase() {
     };
 
     return (
-        <section id="home-projects" dir={isEnglish ? 'ltr' : 'rtl'} className="bg-white py-12 sm:py-14">
+        <section ref={sectionRef} id="home-projects" dir={isEnglish ? 'ltr' : 'rtl'} className="bg-white py-12 sm:py-14">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="mb-8 text-center">
                     <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl lg:text-4xl">{t('مشـروعاتنا', 'Our Projects')}</h2>

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { AdminInfoResponse } from '../types';
 import { ADMIN_IMAGE_ENDPOINT, sanitizeBossSpeechHtml } from '../utils/helpers';
 import { getOptimizedImageSrcSet, getOptimizedImageUrl } from '../utils/imageOptimization';
@@ -8,9 +8,11 @@ type BossWordProps = {
     adminInfo: AdminInfoResponse | null;
     adminInfoLoading: boolean;
     adminInfoError: string | null;
+    onNearViewport: () => void;
 };
 
-function BossWord({ adminInfo, adminInfoLoading, adminInfoError }: BossWordProps) {
+function BossWord({ adminInfo, adminInfoLoading, adminInfoError, onNearViewport }: BossWordProps) {
+    const sectionRef = useRef<HTMLElement>(null);
     const { language } = useSiteLanguage();
     const isEnglish = language === 'en';
     const t = (arabic: string, english: string) => (isEnglish ? english : arabic);
@@ -24,9 +26,30 @@ function BossWord({ adminInfo, adminInfoLoading, adminInfoError }: BossWordProps
     const bossImageName = (adminInfo?.boss_image || 'boss.jpg').split('/').pop() || 'boss.jpg';
     const bossImageUrl = `${ADMIN_IMAGE_ENDPOINT}/${encodeURIComponent(bossImageName)}`;
 
+    useEffect(() => {
+        const section = sectionRef.current;
+        if (!section || typeof IntersectionObserver === 'undefined') {
+            onNearViewport();
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    onNearViewport();
+                    observer.disconnect();
+                }
+            },
+            { rootMargin: '200px 0px' },
+        );
+        observer.observe(section);
+
+        return () => observer.disconnect();
+    }, [onNearViewport]);
+
     return (
-        <section id="boss-word" dir={isEnglish ? 'ltr' : 'rtl'} className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-            <div className="boss-word-card animate-on-scroll" data-delay="70">
+        <section ref={sectionRef} id="boss-word" dir={isEnglish ? 'ltr' : 'rtl'} className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+            <div className="boss-word-card">
                 <div className="boss-word-grid">
                     <div className="boss-word-content order-2 p-5 sm:p-8 lg:order-2">
                         <p className="boss-word-kicker">{t('كلمة السيد رئيس مجلس الإداره والعضو المنتدب', 'Message from the Chairman and Managing Director')}</p>

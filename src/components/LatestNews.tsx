@@ -39,7 +39,7 @@ function LatestNews({ latestNews, newsLoading, newsError, onNearViewport }: Late
                     observer.disconnect();
                 }
             },
-            { rootMargin: '100px 0px' },
+            { rootMargin: '200px 0px' },
         );
         observer.observe(section);
 
