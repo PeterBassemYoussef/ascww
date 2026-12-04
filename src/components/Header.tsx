@@ -783,7 +783,9 @@ function Header() {
                                 decoding="async"
                             />
                             <img
-                                src="/images/ascww-logo.webp"
+                                src="/image-variants/branding/ascww-logo-49.webp"
+                                srcSet="/image-variants/branding/ascww-logo-39.webp 39w, /image-variants/branding/ascww-logo-49.webp 49w, /image-variants/branding/ascww-logo-80.webp 80w, /image-variants/branding/ascww-logo-100.webp 100w, /images/ascww-logo.webp 160w"
+                                sizes="(min-width: 640px) and (max-width: 1023px) 39px, 49px"
                                 alt={t('شعار الشركة', 'Company logo')}
                                 width={160}
                                 height={132}

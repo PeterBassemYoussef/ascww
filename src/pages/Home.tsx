@@ -517,6 +517,8 @@ function HomePage() {
 
   const messengerUrl = 'https://m.me/ASCWWeg';
   const scrollRingDegrees = Math.max(scrollProgress * 360, 0);
+  const servicesPromptImage = isEnglish ? '/images/services/pop-upE.webp' : '/images/services/pop-up.webp';
+  const servicesPromptImageVariants = isEnglish ? '/image-variants/services/pop-upE' : '/image-variants/services/pop-up';
 
   return (
     <>
@@ -533,8 +535,12 @@ function HomePage() {
           onClick={(event) => event.stopPropagation()}
         >
           <img
-            src={`/images/services/pop-up${isEnglish ? 'E' : ''}.webp`}
+            src={`${servicesPromptImageVariants}-700.webp`}
+            srcSet={`${servicesPromptImageVariants}-400.webp 400w, ${servicesPromptImageVariants}-600.webp 600w, ${servicesPromptImageVariants}-700.webp 700w, ${servicesPromptImage} 1536w`}
+            sizes="(max-width: 625px) 96vw, 600px"
             alt={t('مرحبًا بك في موقعنا الإلكتروني. خدماتك الإلكترونية أصبحت أسهل! اكتشف جميع الخدمات الإلكترونية.', 'Welcome to our website. Your electronic services are easier! Discover all electronic services.')}
+            width={1536}
+            height={1024}
             className="absolute inset-0 h-full w-full object-contain"
           />
           <button

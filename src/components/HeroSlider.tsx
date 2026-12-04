@@ -5,18 +5,27 @@ const MOBILE_SLIDER_QUERY = '(max-width: 767px)';
 
 export const setHeroSlideImageLoaded = (slide: HTMLElement, loaded: boolean): void => {
     const source = slide.querySelector<HTMLSourceElement>('source[data-mobile-srcset]');
+    const desktopSource = slide.querySelector<HTMLSourceElement>('source[data-desktop-srcset]');
     const image = slide.querySelector<HTMLImageElement>('img[data-desktop-src]');
+    const backdrop = slide.querySelector<HTMLElement>('.hero-slide-backdrop');
 
     if (!source || !image) return;
 
     if (loaded) {
         source.srcset = source.dataset.mobileSrcset || '';
+        if (desktopSource) desktopSource.srcset = desktopSource.dataset.desktopSrcset || '';
         image.src = image.dataset.desktopSrc || '';
+        const backdropSource = window.matchMedia(MOBILE_SLIDER_QUERY).matches
+            ? ''
+            : desktopSource?.dataset.desktopSrcset || image.dataset.desktopSrc || '';
+        if (backdrop) backdrop.style.backgroundImage = backdropSource ? `url("${backdropSource}")` : '';
         return;
     }
 
     source.removeAttribute('srcset');
+    desktopSource?.removeAttribute('srcset');
     image.removeAttribute('src');
+    backdrop?.style.removeProperty('background-image');
 };
 
 function HeroSlider() {
@@ -57,6 +66,7 @@ function HeroSlider() {
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
                         <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-1-mobile.webp" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/1.webp" alt="المعمل المركزي لمياه الشرب" width={1600} height={900} loading="lazy" />
@@ -75,6 +85,7 @@ function HeroSlider() {
                     data-cta-ar="المزيد"
                     data-cta-en="More"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
                         <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-2-mobile.webp" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/2.webp" alt="تطبيق قرائتي لتسجيل قراءة عدادات المياه" width={1600} height={900} loading="lazy" />
@@ -93,9 +104,11 @@ function HeroSlider() {
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
-                        <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-3-mobile.webp" width={828} height={1500} />
-                        <img data-desktop-src="/images/slider/3.webp" alt="محطة معالجة مياه الشرب" width={1600} height={900} {...{ fetchpriority: 'high' }} />
+                        <source media="(max-width: 767px)" data-mobile-srcset="/image-variants/slider/slide-3-mobile.webp" width={720} height={1304} />
+                        <source media="(min-width: 768px)" type="image/avif" data-desktop-srcset="/image-variants/slider/slide-3-desktop.avif" width={800} height={450} />
+                        <img data-desktop-src="/images/slider/3.webp" alt="محطة معالجة مياه الشرب" width={1600} height={900} loading="eager" {...{ fetchpriority: 'high' }} />
                     </picture>
                 </div>
                 <div
@@ -111,6 +124,7 @@ function HeroSlider() {
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
                         <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-4-mobile.webp" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/4.webp" alt="قاعة تدريب" width={1600} height={900} loading="lazy" />
@@ -129,6 +143,7 @@ function HeroSlider() {
                     data-cta-ar="تعرف علي المزيد"
                     data-cta-en="Learn more"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
                         <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-5-mobile.webp" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/5.webp" alt="مركز الخط الساخن 125" width={1600} height={900} loading="lazy" />
@@ -147,6 +162,7 @@ function HeroSlider() {
                     data-cta-ar="فتح الخدمة"
                     data-cta-en="Open service"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
                         <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-6-mobile.webp" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/6.webp" alt="تطبيق الهاتف الذكي hcww-125" width={1600} height={900} loading="lazy" />
@@ -165,6 +181,7 @@ function HeroSlider() {
                     data-cta-ar="زيارة المنصة الرقمية"
                     data-cta-en="Visit the Digital Platform"
                 >
+                    <div className="hero-slide-backdrop" aria-hidden="true" />
                     <picture>
                         <source media="(max-width: 767px)" data-mobile-srcset="/images/slider/slide-7-mobile.webp" width={828} height={1500} />
                         <img data-desktop-src="/images/slider/7.webp" alt="المنصة الرقمية لخدمات مياه الشرب والصرف الصحي" width={1600} height={900} loading="lazy" />
