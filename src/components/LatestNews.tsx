@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { NewsItem } from '../types';
 import {
@@ -16,12 +16,35 @@ type LatestNewsProps = {
     latestNews: NewsItem[];
     newsLoading: boolean;
     newsError: string | null;
+    onNearViewport: () => void;
 };
 
-function LatestNews({ latestNews, newsLoading, newsError }: LatestNewsProps) {
+function LatestNews({ latestNews, newsLoading, newsError, onNearViewport }: LatestNewsProps) {
+    const sectionRef = useRef<HTMLElement>(null);
     const { language } = useSiteLanguage();
     const isEnglish = language === 'en';
     const t = (arabic: string, english: string) => (isEnglish ? english : arabic);
+
+    useEffect(() => {
+        const section = sectionRef.current;
+        if (!section || typeof IntersectionObserver === 'undefined') {
+            onNearViewport();
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    onNearViewport();
+                    observer.disconnect();
+                }
+            },
+            { rootMargin: '100px 0px' },
+        );
+        observer.observe(section);
+
+        return () => observer.disconnect();
+    }, [onNearViewport]);
 
     const preparedNews = useMemo(
         () =>
@@ -56,7 +79,7 @@ function LatestNews({ latestNews, newsLoading, newsError }: LatestNewsProps) {
     );
 
     return (
-        <section id="latest-news" dir={isEnglish ? 'ltr' : 'rtl'} className="bg-white py-12 sm:py-16">
+        <section ref={sectionRef} id="latest-news" dir={isEnglish ? 'ltr' : 'rtl'} className="bg-white py-12 sm:py-16">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="mb-8 sm:mb-12">
                     <h2 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">{t('أحدث الأخبار', 'Latest News')}</h2>

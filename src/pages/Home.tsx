@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AdminInfoResponse, NewsItem } from '../types';
 import { ADMIN_INFO_ENDPOINT, NEWS_ENDPOINT } from '../utils/helpers';
@@ -37,8 +37,10 @@ function HomePage() {
   const [latestNews, setLatestNews] = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
+  const [shouldLoadNews, setShouldLoadNews] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const loadNewsWhenVisible = useCallback(() => setShouldLoadNews(true), []);
 
   const dismissServicesPrompt = () => {
     try {
@@ -95,6 +97,8 @@ function HomePage() {
   }, [language]);
 
   useEffect(() => {
+    if (!shouldLoadNews) return;
+
     const controller = new AbortController();
     let active = true;
 
@@ -153,7 +157,7 @@ function HomePage() {
       active = false;
       controller.abort();
     };
-  }, [language]);
+  }, [language, shouldLoadNews]);
 
   useEffect(() => {
     const yearEl = document.getElementById('current-year');
@@ -593,6 +597,7 @@ function HomePage() {
           latestNews={latestNews}
           newsLoading={newsLoading}
           newsError={newsError}
+          onNearViewport={loadNewsWhenVisible}
         />
       </Suspense>
       <Suspense
