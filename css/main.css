@@ -18,7 +18,7 @@ body .uwy .userway_buttons_wrapper,
   right: 12px !important;
   bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
   left: auto !important;
-  transform: scale(0.78) !important;
+  transform: scale(0.72) !important;
   transform-origin: bottom right !important;
   z-index: 49 !important;
 }
@@ -30,8 +30,6 @@ body .uwy .userway_buttons_wrapper,
   .userway_buttons_wrapper {
     right: 10px !important;
     bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
-    transform: scale(0.72) !important;
-    transform-origin: bottom right !important;
   }
 }
 

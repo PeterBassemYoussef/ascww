@@ -968,6 +968,14 @@
     @apply bg-gradient-to-br from-[#ff3030] to-[#c81414] hover:from-[#ff4b4b] hover:to-[#e21b1b];
   }
 
+  .social-icon--instagram {
+    @apply bg-gradient-to-br from-[#feda75] via-[#d62976] to-[#4f5bd5] hover:from-[#ffe08d] hover:via-[#df3b83] hover:to-[#5d68df];
+  }
+
+  .social-icon--tiktok {
+    @apply bg-gradient-to-br from-[#252525] to-black hover:from-[#3b3b3b] hover:to-[#111];
+  }
+
   .flipbook-stage {
     position: relative;
     overflow: visible;
