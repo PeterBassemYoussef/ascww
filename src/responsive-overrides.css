@@ -42,6 +42,39 @@ main #home .hero-slide img {
   object-position: center;
 }
 
+main #home .hero-slide-backdrop {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  main #home .hero-slide-backdrop {
+    display: block;
+    position: absolute;
+    inset: -24px;
+    z-index: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    transform: scale(1.08);
+  }
+
+  main #home .hero-slide img {
+    object-fit: contain;
+  }
+
+  main #home .hero-slide picture {
+    animation: none !important;
+    transform: none !important;
+    z-index: 1;
+  }
+}
+
+@media (min-width: 768px) and (min-aspect-ratio: 16 / 9) {
+  main #home .hero-slide picture {
+    transform: scale(1.12) !important;
+  }
+}
+
 main .org-map-svg {
   max-width: none !important;
   width: 100% !important;

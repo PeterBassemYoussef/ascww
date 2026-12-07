@@ -39,9 +39,12 @@
   <link rel="apple-touch-icon" href="/images/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="preload" as="image" href="/images/slider/1.webp" fetchpriority="high" media="(min-width: 768px)" />
-  <link rel="preload" as="image" href="/images/slider/slide-1-mobile.webp" fetchpriority="high" media="(max-width: 767px)" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  </noscript>
+  <link rel="preload" as="image" href="/image-variants/slider/slide-3-desktop.avif" type="image/avif" fetchpriority="high" media="(min-width: 768px)" />
+  <link rel="preload" as="image" href="/image-variants/slider/slide-3-mobile.webp" imagesrcset="/image-variants/slider/slide-3-mobile-420.webp 420w, /image-variants/slider/slide-3-mobile-600.webp 600w, /image-variants/slider/slide-3-mobile.webp 720w" imagesizes="100vw" fetchpriority="high" media="(max-width: 767px)" />
 
   <script type="application/ld+json">
     {

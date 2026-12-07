@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AdminInfoResponse, NewsItem } from '../types';
 import { ADMIN_INFO_ENDPOINT, NEWS_ENDPOINT } from '../utils/helpers';
@@ -34,11 +34,15 @@ function HomePage() {
   const [adminInfo, setAdminInfo] = useState<AdminInfoResponse | null>(null);
   const [adminInfoLoading, setAdminInfoLoading] = useState(true);
   const [adminInfoError, setAdminInfoError] = useState<string | null>(null);
+  const [shouldLoadAdminInfo, setShouldLoadAdminInfo] = useState(false);
   const [latestNews, setLatestNews] = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
+  const [shouldLoadNews, setShouldLoadNews] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const loadAdminInfoWhenVisible = useCallback(() => setShouldLoadAdminInfo(true), []);
+  const loadNewsWhenVisible = useCallback(() => setShouldLoadNews(true), []);
 
   const dismissServicesPrompt = () => {
     try {
@@ -69,6 +73,8 @@ function HomePage() {
   }, [showServicesPrompt]);
 
   useEffect(() => {
+    if (!shouldLoadAdminInfo) return;
+
     const controller = new AbortController();
     let active = true;
     const loadAdminInfo = async () => {
@@ -92,9 +98,11 @@ function HomePage() {
       active = false;
       controller.abort();
     };
-  }, [language]);
+  }, [language, shouldLoadAdminInfo]);
 
   useEffect(() => {
+    if (!shouldLoadNews) return;
+
     const controller = new AbortController();
     let active = true;
 
@@ -153,7 +161,7 @@ function HomePage() {
       active = false;
       controller.abort();
     };
-  }, [language]);
+  }, [language, shouldLoadNews]);
 
   useEffect(() => {
     const yearEl = document.getElementById('current-year');
@@ -252,7 +260,6 @@ function HomePage() {
       let transitionTimeoutId: number | undefined;
       let autoplayStartTimeoutId: number | undefined;
       let autoplayLoadHandler: (() => void) | undefined;
-      const mobileSliderQuery = window.matchMedia('(max-width: 767px)');
       const getHorizontalDirection = (forward: boolean): HeroDirectionClass => {
         const isRtl = document.documentElement.dir === 'rtl';
         return forward === !isRtl ? 'dir-right' : 'dir-left';
@@ -299,12 +306,10 @@ function HomePage() {
         transitionTimeoutId = window.setTimeout(() => {
           current.classList.remove('is-active', 'is-leaving', 'dir-forward', 'dir-backward', 'dir-right', 'dir-left', 'dir-up', 'dir-down');
           next.classList.remove('is-entering', 'dir-forward', 'dir-backward', 'dir-right', 'dir-left', 'dir-up', 'dir-down');
-          if (mobileSliderQuery.matches) {
-            const followingSlide = (currentSlide + 1) % heroSlides.length;
-            heroSlides.forEach((slide, index) => {
-              setHeroSlideImageLoaded(slide, index === currentSlide || index === followingSlide);
-            });
-          }
+          const followingSlide = (currentSlide + 1) % heroSlides.length;
+          heroSlides.forEach((slide, index) => {
+            setHeroSlideImageLoaded(slide, index === currentSlide || index === followingSlide);
+          });
           transitionTimeoutId = undefined;
         }, transitionDurationMs);
 
@@ -331,40 +336,15 @@ function HomePage() {
       });
 
       let intervalId: number | undefined;
-      let autoplayReady = false;
+      const moveToNextAutoplaySlide = () => {
+        const nextIndex = (currentSlide + 1) % heroSlides.length;
+        const directionClass = autoplayDirections[autoplayDirectionIndex % autoplayDirections.length];
+        autoplayDirectionIndex += 1;
+        moveToSlide(nextIndex, directionClass);
+      };
       const startAutoplayInterval = () => {
-        intervalId = window.setInterval(() => {
-          const nextIndex = (currentSlide + 1) % heroSlides.length;
-          const directionClass = autoplayDirections[autoplayDirectionIndex % autoplayDirections.length];
-          autoplayDirectionIndex += 1;
-          moveToSlide(nextIndex, directionClass);
-        }, 6000);
+        intervalId = window.setInterval(moveToNextAutoplaySlide, 6000);
       };
-      const startAutoplay = () => {
-        if (heroSlides.length <= 1) return;
-        stopAutoplay();
-        if (autoplayReady) {
-          startAutoplayInterval();
-          return;
-        }
-
-        const beginAfterPageLoad = () => {
-          autoplayLoadHandler = undefined;
-          autoplayStartTimeoutId = window.setTimeout(() => {
-            autoplayStartTimeoutId = undefined;
-            autoplayReady = true;
-            startAutoplayInterval();
-          }, 3000);
-        };
-
-        if (document.readyState === 'complete') {
-          beginAfterPageLoad();
-        } else {
-          autoplayLoadHandler = beginAfterPageLoad;
-          window.addEventListener('load', beginAfterPageLoad, { once: true });
-        }
-      };
-
       const stopAutoplay = () => {
         if (intervalId !== undefined) {
           clearInterval(intervalId);
@@ -379,15 +359,36 @@ function HomePage() {
           autoplayLoadHandler = undefined;
         }
       };
+      const startAutoplay = (delayMs: number) => {
+        if (heroSlides.length <= 1) return;
+        stopAutoplay();
 
-      startAutoplay();
+        const beginAfterPageLoad = () => {
+          autoplayLoadHandler = undefined;
+          autoplayStartTimeoutId = window.setTimeout(() => {
+            autoplayStartTimeoutId = undefined;
+            moveToNextAutoplaySlide();
+            startAutoplayInterval();
+          }, delayMs);
+        };
+
+        if (document.readyState === 'complete') {
+          beginAfterPageLoad();
+        } else {
+          autoplayLoadHandler = beginAfterPageLoad;
+          window.addEventListener('load', beginAfterPageLoad, { once: true });
+        }
+      };
+      const restartAutoplay = () => startAutoplay(6000);
+
+      startAutoplay(10000);
 
       if (heroPrev) {
         const onPrevClick = () => {
           stopAutoplay();
           const nextIndex = (currentSlide - 1 + heroSlides.length) % heroSlides.length;
           moveToSlide(nextIndex, getHorizontalDirection(false));
-          startAutoplay();
+          restartAutoplay();
         };
         heroPrev.addEventListener('click', onPrevClick);
         cleanups.push(() => heroPrev.removeEventListener('click', onPrevClick));
@@ -398,7 +399,7 @@ function HomePage() {
           stopAutoplay();
           const nextIndex = (currentSlide + 1) % heroSlides.length;
           moveToSlide(nextIndex, getHorizontalDirection(true));
-          startAutoplay();
+          restartAutoplay();
         };
         heroNext.addEventListener('click', onNextClick);
         cleanups.push(() => heroNext.removeEventListener('click', onNextClick));
@@ -410,7 +411,7 @@ function HomePage() {
           stopAutoplay();
           const directionClass = getHorizontalDirection(dotIndex > currentSlide);
           moveToSlide(dotIndex, directionClass);
-          startAutoplay();
+          restartAutoplay();
         };
         dot.addEventListener('click', onDotClick);
         cleanups.push(() => dot.removeEventListener('click', onDotClick));
@@ -442,7 +443,7 @@ function HomePage() {
         stopAutoplay();
         const nextIndex = (currentSlide + (forward ? 1 : -1) + heroSlides.length) % heroSlides.length;
         moveToSlide(nextIndex, getHorizontalDirection(forward));
-        startAutoplay();
+        restartAutoplay();
       };
       const onHeroTouchCancel = () => {
         touchStart = undefined;
@@ -471,7 +472,7 @@ function HomePage() {
   }, [language, navigate]);
 
   useEffect(() => {
-    const observerOptions = { root: null, rootMargin: '0px', threshold: 0.1 };
+    const observerOptions = { root: null, rootMargin: '0px 0px 100px 0px', threshold: 0 };
     const observer = new IntersectionObserver((entries, obs) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -489,13 +490,29 @@ function HomePage() {
       });
     }, observerOptions);
 
-    const elements = document.querySelectorAll('.animate-on-scroll');
-    elements.forEach((el) => {
-      observer.observe(el);
-    });
+    const observeTargets = (root: ParentNode) => {
+      if (root instanceof Element && root.matches('.animate-on-scroll') && !root.classList.contains('in-view')) {
+        observer.observe(root);
+      }
 
-    return () => observer.disconnect();
-  }, [latestNews, newsLoading]);
+      root.querySelectorAll('.animate-on-scroll:not(.in-view)').forEach((element) => observer.observe(element));
+    };
+
+    observeTargets(document);
+    const mutationObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof Element) observeTargets(node);
+        });
+      });
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      mutationObserver.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -517,6 +534,8 @@ function HomePage() {
 
   const messengerUrl = 'https://m.me/ASCWWeg';
   const scrollRingDegrees = Math.max(scrollProgress * 360, 0);
+  const servicesPromptImage = isEnglish ? '/images/services/pop-upE.webp' : '/images/services/pop-up.webp';
+  const servicesPromptImageVariants = isEnglish ? '/image-variants/services/pop-upE' : '/image-variants/services/pop-up';
 
   return (
     <>
@@ -533,8 +552,12 @@ function HomePage() {
           onClick={(event) => event.stopPropagation()}
         >
           <img
-            src={`/images/services/pop-up${isEnglish ? 'E' : ''}.webp`}
+            src={`${servicesPromptImageVariants}-700.webp`}
+            srcSet={`${servicesPromptImageVariants}-400.webp 400w, ${servicesPromptImageVariants}-600.webp 600w, ${servicesPromptImageVariants}-700.webp 700w, ${servicesPromptImage} 1536w`}
+            sizes="(max-width: 625px) 96vw, 600px"
             alt={t('مرحبًا بك في موقعنا الإلكتروني. خدماتك الإلكترونية أصبحت أسهل! اكتشف جميع الخدمات الإلكترونية.', 'Welcome to our website. Your electronic services are easier! Discover all electronic services.')}
+            width={1536}
+            height={1024}
             className="absolute inset-0 h-full w-full object-contain"
           />
           <button
@@ -577,6 +600,7 @@ function HomePage() {
           adminInfo={adminInfo}
           adminInfoLoading={adminInfoLoading}
           adminInfoError={adminInfoError}
+          onNearViewport={loadAdminInfoWhenVisible}
         />
       </Suspense>
       <Suspense
@@ -590,6 +614,7 @@ function HomePage() {
           latestNews={latestNews}
           newsLoading={newsLoading}
           newsError={newsError}
+          onNearViewport={loadNewsWhenVisible}
         />
       </Suspense>
       <Suspense
