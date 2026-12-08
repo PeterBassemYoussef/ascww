@@ -46,13 +46,25 @@ function Footer() {
                             <p>{t('رقم الفاكس : 2131662-088', 'Fax: 088-2131662')}</p>
                         </div>
                         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
-                            <a href="https://www.facebook.com/ASCWWeg" target="_blank" rel="noopener noreferrer" aria-label={t('فيسبوك', 'Facebook')} className="social-icon social-icon--facebook">
+                            <a href="https://www.instagram.com/mediawater2022/" target="_blank" rel="noopener noreferrer" aria-label={t('إنستجرام', 'Instagram')} className="social-icon social-icon--instagram order-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                                    <circle cx="12" cy="12" r="4" />
+                                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                                </svg>
+                            </a>
+                            <a href="https://www.tiktok.com/@ascww.media.center" target="_blank" rel="noopener noreferrer" aria-label={t('تيك توك', 'TikTok')} className="social-icon social-icon--tiktok order-5">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M19.6 7.3a5.8 5.8 0 0 1-3.7-1.4v8.2a5.7 5.7 0 1 1-5.7-5.7c.4 0 .8 0 1.2.1v3.2a2.5 2.5 0 1 0 1.4 2.3V2h3.2c.2 2 1.7 3.7 3.6 4.1v1.2Z" />
+                                </svg>
+                            </a>
+                            <a href="https://www.facebook.com/ASCWWeg" target="_blank" rel="noopener noreferrer" aria-label={t('فيسبوك', 'Facebook')} className="social-icon social-icon--facebook order-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 2h-3a6 6 0 0 0-6 6v4H7v4h2v6h4v-6h3l1-4h-4V8a2 2 0 0 1 2-2h1z" /></svg>
                             </a>
-                            <a href="https://api.whatsapp.com/send?phone=201281565653" target="_blank" rel="noopener noreferrer" aria-label={t('واتساب', 'WhatsApp')} className="social-icon social-icon--whatsapp">
+                            <a href="https://api.whatsapp.com/send?phone=201281565653" target="_blank" rel="noopener noreferrer" aria-label={t('واتساب', 'WhatsApp')} className="social-icon social-icon--whatsapp order-2">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
                             </a>
-                            <a href="https://www.youtube.com/@waterassiutguide" target="_blank" rel="noopener noreferrer" aria-label={t('يوتيوب', 'YouTube')} className="social-icon social-icon--youtube">
+                            <a href="https://www.youtube.com/@waterassiutguide" target="_blank" rel="noopener noreferrer" aria-label={t('يوتيوب', 'YouTube')} className="social-icon social-icon--youtube order-3">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.96-2C18.88 4 12 4 12 4s-6.88 0-8.58.46a2.78 2.78 0 0 0-1.96 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.42 19c1.7.46 8.58.46 8.58.46s6.88 0 8.58-.46a2.78 2.78 0 0 0 1.96-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" /><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" /></svg>
                             </a>
                         </div>

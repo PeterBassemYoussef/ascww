@@ -39,7 +39,6 @@ function HomePage() {
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [shouldLoadNews, setShouldLoadNews] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const loadAdminInfoWhenVisible = useCallback(() => setShouldLoadAdminInfo(true), []);
   const loadNewsWhenVisible = useCallback(() => setShouldLoadNews(true), []);
@@ -519,7 +518,6 @@ function HomePage() {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const nextProgress = maxScroll > 0 ? Math.min(window.scrollY / maxScroll, 1) : 0;
 
-      setShowScrollTop(window.scrollY > 420);
       setScrollProgress(nextProgress);
     };
 
@@ -528,11 +526,6 @@ function HomePage() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const messengerUrl = 'https://m.me/ASCWWeg';
   const scrollRingDegrees = Math.max(scrollProgress * 360, 0);
   const servicesPromptImage = isEnglish ? '/images/services/pop-upE.webp' : '/images/services/pop-up.webp';
   const servicesPromptImageVariants = isEnglish ? '/image-variants/services/pop-upE' : '/image-variants/services/pop-up';
@@ -636,33 +629,6 @@ function HomePage() {
     >
       <Footer />
     </Suspense>
-      <a
-        href={messengerUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={t('فتح محادثة ماسنجر', 'Open Messenger chat')}
-        className="fixed bottom-5 right-3 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#0084ff] text-white shadow-lg transition-transform duration-200 hover:scale-105"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">
-          <path d="M12 2C6.48 2 2 6.14 2 11.25c0 2.92 1.46 5.53 3.75 7.23V22l3.23-1.77c.98.27 2 .41 3.02.41 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1.16 12.32-2.54-2.7-4.95 2.7 5.45-5.79 2.59 2.7 4.89-2.7-5.44 5.79z" />
-        </svg>
-      </a>
-      <div
-        className={`fixed bottom-4 left-4 z-50 flex h-14 w-14 items-center justify-center rounded-full transition-all duration-300 ${
-          showScrollTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
-        }`}
-      >
-        <button
-          type="button"
-          aria-label={t('العودة إلى أعلى الصفحة', 'Back to top')}
-          onClick={scrollToTop}
-          className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#0a3555] text-white transition-all duration-300 hover:bg-[#082b47] focus:outline-none focus-visible:outline-none"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-          </svg>
-        </button>
-      </div>
     </>
   );
 }
