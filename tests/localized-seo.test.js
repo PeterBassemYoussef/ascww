@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ssrHandler from '../api/ssr.js';
 import { buildSitemapResponse } from '../api/sitemap.js';
@@ -29,35 +30,54 @@ const renderSsr = async (routeBase, query = {}) => {
 };
 
 test('SSR emits official self-canonical and reciprocal alternates in initial HTML', async () => {
-  const arabic = await renderSsr('/tenders', { tracking: 'excluded-from-canonical' });
-  const english = await renderSsr('/en/tenders');
+  const routes = [
+    { path: '/', canonical: 'https://ascww.org/', alternateAr: 'https://ascww.org/', alternateEn: 'https://ascww.org/en/' },
+    { path: '/en/', canonical: 'https://ascww.org/en/', alternateAr: 'https://ascww.org/', alternateEn: 'https://ascww.org/en/' },
+    { path: '/tenders', canonical: 'https://ascww.org/tenders', alternateAr: 'https://ascww.org/tenders', alternateEn: 'https://ascww.org/en/tenders' },
+    { path: '/en/tenders', canonical: 'https://ascww.org/en/tenders', alternateAr: 'https://ascww.org/tenders', alternateEn: 'https://ascww.org/en/tenders' },
+  ];
 
-  assert.equal(arabic.statusCode, 200);
-  assert.match(arabic.html, /<html[^>]*lang="ar"[^>]*dir="rtl"/);
-  assert.match(arabic.html, /<link rel="canonical" href="https:\/\/ascww\.org\/tenders" \/>/);
-  assert.match(arabic.html, /hreflang="ar" href="https:\/\/ascww\.org\/tenders"/);
-  assert.match(arabic.html, /hreflang="en" href="https:\/\/ascww\.org\/en\/tenders"/);
-  assert.match(arabic.html, /hreflang="x-default" href="https:\/\/ascww\.org\/tenders"/);
-  assert.doesNotMatch(arabic.html, /preview\.example\.vercel\.app/);
+  for (const { path, canonical, alternateAr, alternateEn } of routes) {
+    const { html, statusCode } = await renderSsr(path, path === '/tenders' ? { tracking: 'excluded-from-canonical' } : {});
+    assert.equal(statusCode, 200, path);
+    assert.equal((html.match(/<link[^>]+rel="canonical"/g) || []).length, 1, path);
+    assert.equal((html.match(/<link[^>]+hreflang=/g) || []).length, 3, path);
+    assert.match(html, new RegExp(`<html[^>]*lang="${path.startsWith('/en') ? 'en' : 'ar'}"[^>]*dir="${path.startsWith('/en') ? 'ltr' : 'rtl'}`));
+    assert.match(html, new RegExp(`<link data-rh="true" rel="canonical" href="${canonical.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.match(html, new RegExp(`hreflang="ar" href="${alternateAr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.match(html, new RegExp(`hreflang="en" href="${alternateEn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.match(html, new RegExp(`hreflang="x-default" href="${alternateAr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+    assert.match(html, /<link data-rh="true" rel="alternate" hreflang=/);
+    assert.doesNotMatch(html, /preview\.example\.vercel\.app/);
+  }
+});
 
-  assert.match(english.html, /<html[^>]*lang="en"[^>]*dir="ltr"/);
-  assert.match(english.html, /<link rel="canonical" href="https:\/\/ascww\.org\/en\/tenders" \/>/);
-  assert.match(english.html, /hreflang="ar" href="https:\/\/ascww\.org\/tenders"/);
-  assert.match(english.html, /hreflang="en" href="https:\/\/ascww\.org\/en\/tenders"/);
-  assert.match(english.html, /hreflang="x-default" href="https:\/\/ascww\.org\/tenders"/);
+test('SSR tags owned by Helmet are marked for client reconciliation', async () => {
+  const { html } = await renderSsr('/tenders');
+
+  for (const tag of html.match(/<(?:link|meta|script)\b[^>]*>/g) || []) {
+    if (/rel="canonical"|rel="alternate"|name="description"|name="robots"|property="og:|name="twitter:|type="application\/ld\+json"/.test(tag)) {
+      assert.match(tag, /\bdata-rh="true"/, tag);
+    }
+  }
+});
+
+test('the static document does not add a competing canonical', async () => {
+  const indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(indexHtml, /<link[^>]+rel=["']canonical["']/i);
 });
 
 test('SSR omits hreflang for central-laboratory documents without an English translation', async () => {
   const { html } = await renderSsr('/laboratories-sector/central-lab/overview');
 
-  assert.match(html, /<link rel="canonical" href="https:\/\/ascww\.org\/laboratories-sector\/central-lab\/overview" \/>/);
+  assert.match(html, /<link data-rh="true" rel="canonical" href="https:\/\/ascww\.org\/laboratories-sector\/central-lab\/overview" \/>/);
   assert.doesNotMatch(html, /hreflang=/);
 });
 
 test('SSR strips query parameters from canonical URLs', async () => {
   const { html } = await renderSsr('/tenders?campaign=spring');
 
-  assert.match(html, /<link rel="canonical" href="https:\/\/ascww\.org\/tenders" \/>/);
+  assert.match(html, /<link data-rh="true" rel="canonical" href="https:\/\/ascww\.org\/tenders" \/>/);
   assert.doesNotMatch(html, /canonical[^>]+campaign=/);
 });
 
@@ -66,7 +86,7 @@ test('SSR does not assign archive hreflang to a dynamic record page', async () =
   globalThis.fetch = async () => ({ ok: false });
   try {
     const { html } = await renderSsr('/en/news', { type: 'news', id: '123' });
-    assert.match(html, /<link rel="canonical" href="https:\/\/ascww\.org\/en\/news\/123" \/>/);
+    assert.match(html, /<link data-rh="true" rel="canonical" href="https:\/\/ascww\.org\/en\/news\/123" \/>/);
     assert.doesNotMatch(html, /hreflang=/);
   } finally {
     globalThis.fetch = previousFetch;

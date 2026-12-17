@@ -404,6 +404,7 @@ export default async function handler(request, response) {
   html = html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/gi, '');
   html = html.replace(/<link[^>]+rel=["']alternate["'][^>]*>/gi, '');
   html = html.replace(/<meta[^>]+name=["']description["'][^>]*>/gi, '');
+  html = html.replace(/<meta[^>]+name=["']robots["'][^>]*>/gi, '');
   html = html.replace(/<meta[^>]+property=["']og:[^"']*["'][^>]*>/gi, '');
   html = html.replace(/<meta[^>]+name=["']twitter:[^"']*["'][^>]*>/gi, '');
   html = html.replace(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '');
@@ -418,7 +419,7 @@ export default async function handler(request, response) {
   const safeUrl = escapeHtmlAttr(meta.url);
   const safeImageAlt = escapeHtmlAttr(`صورة ${meta.title}`);
   const hreflangTags = hreflangAlternates
-    .map(({ language: alternateLanguage, url }) => `<link rel="alternate" hreflang="${alternateLanguage}" href="${escapeHtmlAttr(url)}" />`)
+    .map(({ language: alternateLanguage, url }) => `<link data-rh="true" rel="alternate" hreflang="${alternateLanguage}" href="${escapeHtmlAttr(url)}" />`)
     .join('');
 
   const orgJsonLd = {
@@ -459,32 +460,32 @@ export default async function handler(request, response) {
 
   const metaTags = `
     <title>${safeTitle}</title>
-    <meta name="description" content="${safeDescription}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href="${safeUrl}" />
+    <meta data-rh="true" name="description" content="${safeDescription}" />
+    <meta data-rh="true" name="robots" content="index, follow, max-image-preview:large" />
+    <link data-rh="true" rel="canonical" href="${safeUrl}" />
     ${hreflangTags}
-    <meta property="og:type" content="${entityConfig.ogType}" />
-    <meta property="og:locale" content="${language === 'en' ? 'en_US' : 'ar_EG'}" />
-    <meta property="og:site_name" content="${escapeHtmlAttr(SITE_TITLE)}" />
-    <meta property="og:title" content="${safeTitle}" />
-    <meta property="og:description" content="${safeDescription}" />
-    <meta property="og:url" content="${safeUrl}" />
-    <meta property="og:image" content="${safeImage}" />
-    <meta property="og:image:url" content="${safeImage}" />
-    <meta property="og:image:secure_url" content="${safeImage}" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="${entityConfig.imageWidth}" />
-    <meta property="og:image:height" content="${entityConfig.imageHeight}" />
-    <meta property="og:image:alt" content="${safeImageAlt}" />
-    <meta name="twitter:card" content="${entityConfig.twitterCard}" />
-    <meta name="twitter:title" content="${safeTitle}" />
-    <meta name="twitter:description" content="${safeDescription}" />
-    <meta name="twitter:image" content="${safeImage}" />
-    <meta name="twitter:image:src" content="${safeImage}" />
-    <meta name="twitter:image:alt" content="${safeImageAlt}" />
-    <script type="application/ld+json">${safeWebsiteJsonLd}</script>
-    <script type="application/ld+json">${safeOrgJsonLd}</script>
-    <script type="application/ld+json">${safeWebpageJsonLd}</script>
+    <meta data-rh="true" property="og:type" content="${entityConfig.ogType}" />
+    <meta data-rh="true" property="og:locale" content="${language === 'en' ? 'en_US' : 'ar_EG'}" />
+    <meta data-rh="true" property="og:site_name" content="${escapeHtmlAttr(SITE_TITLE)}" />
+    <meta data-rh="true" property="og:title" content="${safeTitle}" />
+    <meta data-rh="true" property="og:description" content="${safeDescription}" />
+    <meta data-rh="true" property="og:url" content="${safeUrl}" />
+    <meta data-rh="true" property="og:image" content="${safeImage}" />
+    <meta data-rh="true" property="og:image:url" content="${safeImage}" />
+    <meta data-rh="true" property="og:image:secure_url" content="${safeImage}" />
+    <meta data-rh="true" property="og:image:type" content="image/png" />
+    <meta data-rh="true" property="og:image:width" content="${entityConfig.imageWidth}" />
+    <meta data-rh="true" property="og:image:height" content="${entityConfig.imageHeight}" />
+    <meta data-rh="true" property="og:image:alt" content="${safeImageAlt}" />
+    <meta data-rh="true" name="twitter:card" content="${entityConfig.twitterCard}" />
+    <meta data-rh="true" name="twitter:title" content="${safeTitle}" />
+    <meta data-rh="true" name="twitter:description" content="${safeDescription}" />
+    <meta data-rh="true" name="twitter:image" content="${safeImage}" />
+    <meta data-rh="true" name="twitter:image:src" content="${safeImage}" />
+    <meta data-rh="true" name="twitter:image:alt" content="${safeImageAlt}" />
+    <script data-rh="true" type="application/ld+json">${safeWebsiteJsonLd}</script>
+    <script data-rh="true" type="application/ld+json">${safeOrgJsonLd}</script>
+    <script data-rh="true" type="application/ld+json">${safeWebpageJsonLd}</script>
   `;
 
   html = html.replace('</head>', `${metaTags}</head>`);
