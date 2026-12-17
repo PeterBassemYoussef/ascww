@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'url';
 import ssrHandler from './api/ssr.js';
 import sitemapHandler from './api/sitemap.js';
+import { isGoogleIndexInspectionPath } from './server/google-index-inspection-path.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -460,6 +461,14 @@ const server = http.createServer(async (req, res) => {
   const host = req.headers.host || `localhost:${PORT}`;
   const requestUrl = new URL(req.url || '/', `http://${host}`);
   const pathname = requestUrl.pathname;
+
+  if (
+    isGoogleIndexInspectionPath(req.url || pathname)
+    || isGoogleIndexInspectionPath(pathname)
+  ) {
+    send(res, 404, 'Not Found');
+    return;
+  }
 
   if (pathname === '/api/img' && (req.method === 'GET' || req.method === 'HEAD')) {
     await handleImageRequest(req, res, requestUrl);

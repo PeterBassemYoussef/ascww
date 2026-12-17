@@ -1,5 +1,18 @@
 {
   "outputDirectory": "dist",
+  "proxy": {
+    "entrypoint": "vercel-proxy.js",
+    "matcher": [
+      "/api/:path*",
+      "/Api/:path*",
+      "/aPi/:path*",
+      "/apI/:path*",
+      "/APi/:path*",
+      "/ApI/:path*",
+      "/aPI/:path*",
+      "/API/:path*"
+    ]
+  },
   "functions": {
     "api/gallery/[name].js": {
       "includeFiles": "public/gallery-manifest.json"

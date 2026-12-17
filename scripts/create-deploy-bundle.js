@@ -41,6 +41,8 @@ copyIntoBundle('dist');
 copyIntoBundle('public');
 copyIntoBundle('server.js');
 copyIntoBundle(path.join('api', 'ssr.js'));
+copyIntoBundle(path.join('server', 'google-index-inspection.js'));
+copyIntoBundle(path.join('server', 'google-index-inspection-path.js'));
 copyIntoBundle('.env.server.example');
 copyIntoBundle(path.join('deploy', 'systemd', 'ascww-apache.service'));
 copyIntoBundle('DEPLOYMENT_RELEASE_BUNDLE_AR.md');
@@ -56,8 +58,8 @@ const runtimePackageJson = {
   description: 'Minimal deployment bundle for the ASCWW private server runtime.',
   engines: sourcePackageJson.engines,
   scripts: {
-    start: 'node server.js',
-    'start:prod': 'node server.js',
+    start: 'node --env-file-if-exists=.env.production server.js',
+    'start:prod': 'node --env-file-if-exists=.env.production server.js',
   },
 };
 
@@ -74,6 +76,8 @@ Included files
 - dist/
 - public/
 - api/ssr.js
+- server/google-index-inspection.js
+- server/google-index-inspection-path.js
 - server.js
 - package.json
 - .env.server.example
@@ -84,7 +88,7 @@ Server steps
 1. Upload this folder to your server.
 2. Copy .env.server.example to .env.production and adjust the values.
 3. Run: npm install --omit=dev
-4. Run: npm run start:prod
+4. Run: npm run start:prod (loads .env.production on Node.js 24).
 
 Notes
 - This bundle keeps the Node server behavior, including SPA fallback, SSR metadata, /api proxying, and gallery endpoints.
