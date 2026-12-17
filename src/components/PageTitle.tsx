@@ -1,14 +1,13 @@
-import { useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { CENTRAL_LAB_DOCUMENTS } from '../constants/centralLabDocuments';
 import { ROUTES } from '../constants/routes';
 import { useSiteLanguage } from '../context/SiteLanguageContext';
+import { getCanonicalPath, getHreflangAlternates, SITE_ORIGIN } from '../utils/localizedRoutes';
 
 const SITE_NAME = 'شركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد';
 const DEFAULT_DESCRIPTION = 'البوابة الإلكترونية الرسمية لشركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد: خدمات المياه، الصرف الصحي، التوعية، المناقصات، والتواصل مع المواطنين.';
 const LOGO_PATH = '/images/ascww-logo.webp';
-const DEFAULT_SITE_URL = 'https://ascww.org';
 
 const routeTitles: Record<string, string> = {
   [ROUTES.home]: SITE_NAME,
@@ -83,15 +82,6 @@ const routeDescriptions: Record<string, string> = {
 const normalizePathname = (pathname: string) => {
   if (!pathname) return '/';
   return pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-};
-
-const normalizeSiteUrl = (value: string) => {
-  try {
-    const parsed = new URL(value);
-    return `${parsed.protocol}//${parsed.host}`;
-  } catch {
-    return DEFAULT_SITE_URL;
-  }
 };
 
 const resolveTitle = (pathname: string, isEnglish: boolean) => {
@@ -457,16 +447,13 @@ function PageTitle() {
   const { language } = useSiteLanguage();
   const isEnglish = language === 'en';
   const { pathname } = useLocation();
-  const siteUrl = useMemo(
-    () => normalizeSiteUrl(String(import.meta.env.VITE_SITE_URL || DEFAULT_SITE_URL)),
-    []
-  );
-
   const normalizedPath = normalizePathname(pathname);
   const pageTitle = resolveTitle(normalizedPath, isEnglish);
   const fullTitle = pageTitle === SITE_NAME ? SITE_NAME : `${pageTitle} | ${SITE_NAME}`;
   const description = resolveDescription(normalizedPath, pageTitle, isEnglish);
-  const canonicalUrl = `${siteUrl}${normalizedPath === '/' ? '/' : normalizedPath}`;
+  const siteUrl = SITE_ORIGIN;
+  const canonicalUrl = `${siteUrl}${getCanonicalPath(normalizedPath, language)}`;
+  const alternates = getHreflangAlternates(normalizedPath);
   const imageUrl = `${siteUrl}${LOGO_PATH}`;
   const isDetailPage =
     normalizedPath.startsWith('/news/')
@@ -484,7 +471,7 @@ function PageTitle() {
     '@type': 'WebSite',
     '@id': `${siteUrl}/#website`,
     url: `${siteUrl}/`,
-    inLanguage: 'ar-EG',
+    inLanguage: isEnglish ? 'en' : 'ar-EG',
     name: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     publisher: {
@@ -520,7 +507,7 @@ function PageTitle() {
     url: canonicalUrl,
     name: fullTitle,
     description,
-    inLanguage: 'ar-EG',
+    inLanguage: isEnglish ? 'en' : 'ar-EG',
     isPartOf: {
       '@id': `${siteUrl}/#website`,
     },
@@ -539,9 +526,12 @@ function PageTitle() {
       <meta name="description" content={description} />
       <meta name="robots" content="index, follow, max-image-preview:large" />
       <link rel="canonical" href={canonicalUrl} />
+      {alternates.map(({ language: alternateLanguage, url }) => (
+        <link key={alternateLanguage} rel="alternate" hrefLang={alternateLanguage} href={url} />
+      ))}
 
       <meta property="og:type" content={ogType} />
-      <meta property="og:locale" content="ar_EG" />
+      <meta property="og:locale" content={isEnglish ? 'en_US' : 'ar_EG'} />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />

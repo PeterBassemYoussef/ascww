@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { getLocalizedPath, isEnglishPathname } from '../utils/localizedRoutes';
 
 export type SiteLanguage = 'ar' | 'en';
 
@@ -8,29 +9,19 @@ type SiteLanguageContextValue = {
 };
 
 export const SiteLanguageContext = createContext<SiteLanguageContextValue | undefined>(undefined);
-const SITE_LANGUAGE_STORAGE_KEY = 'ascww-site-language';
-
-const getInitialLanguage = (): SiteLanguage => {
-  if (typeof window === 'undefined') return 'ar';
-
-  try {
-    const storedLanguage = window.localStorage.getItem(SITE_LANGUAGE_STORAGE_KEY);
-    return storedLanguage === 'en' ? 'en' : 'ar';
-  } catch {
-    return 'ar';
-  }
-};
 
 export function SiteLanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<SiteLanguage>(getInitialLanguage);
+  const language: SiteLanguage = typeof window !== 'undefined' && isEnglishPathname(window.location.pathname)
+    ? 'en'
+    : 'ar';
+  const setLanguage = (nextLanguage: SiteLanguage) => {
+    if (nextLanguage === language || typeof window === 'undefined') return;
+
+    const localizedPath = getLocalizedPath(window.location.pathname, nextLanguage);
+    window.location.assign(`${localizedPath}${window.location.search}${window.location.hash}`);
+  };
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(SITE_LANGUAGE_STORAGE_KEY, language);
-    } catch {
-      // Ignore storage failures and keep language in memory.
-    }
-
     document.documentElement.lang = language === 'en' ? 'en' : 'ar';
     document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl';
   }, [language]);

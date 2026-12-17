@@ -1,10 +1,12 @@
 import sitemapPaths from '../src/constants/sitemap-routes.json' with { type: 'json' };
+import localizedRoutePaths from '../src/constants/localized-route-paths.json' with { type: 'json' };
 
 const SITE_URL = 'https://ascww.org';
 const SITEMAP_NAMESPACE = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 const MAX_URLS = 50_000;
 const MAX_BYTES = 50 * 1024 * 1024;
-const URLSET_HEADER = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="${SITEMAP_NAMESPACE}">\n`;
+const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+const URLSET_HEADER = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="${SITEMAP_NAMESPACE}" xmlns:xhtml="${XHTML_NAMESPACE}">\n`;
 const URLSET_FOOTER = '</urlset>\n';
 
 const xmlEscape = (value) => String(value)
@@ -97,11 +99,16 @@ const buildDynamicEntries = async (apiBase, fetchImpl) => {
     }));
 };
 
+const renderUrlEntry = ({ location, lastmod, alternates = [] }) => {
+  const lastmodTag = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
+  const alternateTags = alternates
+    .map(({ language, url }) => `<xhtml:link rel="alternate" hreflang="${language}" href="${xmlEscape(url)}" />`)
+    .join('');
+  return `  <url><loc>${xmlEscape(location)}</loc>${alternateTags}${lastmodTag}</url>\n`;
+};
+
 const buildUrlSet = (entries) => {
-  const content = entries.map(({ location, lastmod }) => {
-    const lastmodTag = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
-    return `  <url><loc>${xmlEscape(location)}</loc>${lastmodTag}</url>\n`;
-  }).join('');
+  const content = entries.map(renderUrlEntry).join('');
   return `${URLSET_HEADER}${content}${URLSET_FOOTER}`;
 };
 
@@ -111,8 +118,7 @@ const splitIntoSitemaps = (entries) => {
   let byteLength = Buffer.byteLength(URLSET_HEADER + URLSET_FOOTER, 'utf8');
 
   for (const entry of entries) {
-    const lastmodTag = entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : '';
-    const line = `  <url><loc>${xmlEscape(entry.location)}</loc>${lastmodTag}</url>\n`;
+    const line = renderUrlEntry(entry);
     const lineBytes = Buffer.byteLength(line, 'utf8');
     if (chunk.length && (chunk.length === MAX_URLS || byteLength + lineBytes > MAX_BYTES)) {
       chunks.push(chunk);
@@ -138,7 +144,22 @@ const buildSitemapIndex = (count) => {
 };
 
 export async function buildSitemapResponse({ part = '', fetchImpl = fetch, apiBase = normalizeApiBase() } = {}) {
-  const staticEntries = sitemapPaths.map((route) => ({ location: `${SITE_URL}${route}`, lastmod: '' }));
+  const localizedRouteSet = new Set(localizedRoutePaths);
+  const staticEntries = sitemapPaths.flatMap((route) => {
+    const arabicUrl = `${SITE_URL}${route}`;
+    if (!localizedRouteSet.has(route)) return [{ location: arabicUrl, lastmod: '' }];
+
+    const englishUrl = `${SITE_URL}${route === '/' ? '/en/' : `/en${route}`}`;
+    const alternates = [
+      { language: 'ar', url: arabicUrl },
+      { language: 'en', url: englishUrl },
+      { language: 'x-default', url: arabicUrl },
+    ];
+    return [
+      { location: arabicUrl, lastmod: '', alternates },
+      { location: englishUrl, lastmod: '', alternates },
+    ];
+  });
   const dynamicEntries = await buildDynamicEntries(apiBase, fetchImpl);
   const entriesByLocation = new Map(
     [...staticEntries, ...dynamicEntries].map((entry) => [entry.location, entry]),

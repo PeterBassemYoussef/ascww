@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useState, type MouseEvent } from 'react';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import HomePage from './pages/Home';
 import ScrollToTop from './components/ScrollToTop';
 import PageTitle from './components/PageTitle';
@@ -59,8 +59,35 @@ const SearchPage = lazy(() => import('./pages/ServicesSearch'));
 
 function App() {
   const { language } = useSiteLanguage();
+  const navigate = useNavigate();
   const isEnglish = language === 'en';
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const handleLocalizedAnchorClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (language !== 'en' || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element)) return;
+
+    const anchor = event.target.closest<HTMLAnchorElement>('a[href]');
+    const href = anchor?.getAttribute('href');
+    if (!anchor || !href) return;
+    if ((anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return;
+
+    let targetUrl: URL;
+    try {
+      targetUrl = new URL(href, window.location.origin);
+    } catch {
+      return;
+    }
+    if (targetUrl.origin !== window.location.origin) return;
+    if (targetUrl.pathname === '/en' || targetUrl.pathname === '/') {
+      event.preventDefault();
+      window.location.assign(`/en/${targetUrl.search}${targetUrl.hash}`);
+      return;
+    }
+    if (targetUrl.pathname.startsWith('/en/')) return;
+
+    event.preventDefault();
+    navigate(`${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`);
+  };
 
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 420);
@@ -71,7 +98,7 @@ function App() {
   }, []);
 
   return (
-    <>
+    <div style={{ display: 'contents' }} onClickCapture={handleLocalizedAnchorClick}>
       <ScrollToTop />
       <PageTitle />
       <Suspense
@@ -195,7 +222,7 @@ function App() {
           </svg>
         </button>
       </div>
-    </>
+    </div>
   );
 }
 

@@ -1,12 +1,15 @@
 import fs from 'fs';
 import path from 'path';
+import localizedRoutePaths from '../src/constants/localized-route-paths.json' with { type: 'json' };
 
+const SITE_URL = 'https://ascww.org';
 const SITE_TITLE = 'شركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد';
 const HOME_DESCRIPTION = 'البوابة الإلكترونية لشركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد: خدمات المياه، الصرف الصحي، التوعية، المناقصات، والتواصل مع المواطنين.';
 const NEWS_DESCRIPTION = 'أرشيف الأخبار الرسمي لشركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد.';
 const PROJECTS_DESCRIPTION = 'أرشيف المشروعات الرسمي لشركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد.';
 const TENDERS_DESCRIPTION = 'أرشيف المناقصات الرسمي لشركة مياه الشرب والصرف الصحي بأسيوط والوادي الجديد.';
 const LOGO_PATH = '/images/ascww-logo.webp';
+const localizedRouteSet = new Set(localizedRoutePaths);
 const ROUTE_TITLES = {
   '/': SITE_TITLE,
   '/about': 'نبذه عن الشركة',
@@ -158,61 +161,20 @@ const extractItems = (payload) => {
 };
 
 const normalizeRouteBase = (value, fallback) => {
-  const raw = String(value || '').trim();
+  const raw = String(value || '').split(/[?#]/, 1)[0].trim();
   if (!raw) return fallback;
   const withSlash = raw.startsWith('/') ? raw : `/${raw}`;
   const normalized = withSlash.replace(/\/+$/, '');
   return normalized || '/';
 };
 
-const normalizeSiteUrl = (value) => {
-  try {
-    const parsed = new URL(String(value));
-    return `${parsed.protocol}//${parsed.host}`;
-  } catch {
-    return null;
-  }
-};
-
-const readHeaderValue = (headers, name) => {
-  if (!headers || typeof headers !== 'object') return '';
-  const direct = headers[name] ?? headers[name.toLowerCase()] ?? headers[name.toUpperCase()];
-  const value = Array.isArray(direct) ? direct[0] : direct;
-  return String(value || '')
-    .split(',')[0]
-    .trim();
-};
-
-const resolveSiteUrl = (request) => {
-  const headers = request?.headers;
-  const forwardedHost = readHeaderValue(headers, 'x-forwarded-host');
-  const host = readHeaderValue(headers, 'host');
-  const hostValue = forwardedHost || host;
-  if (hostValue) {
-    const forwardedProto = readHeaderValue(headers, 'x-forwarded-proto').toLowerCase();
-    const isLocal = hostValue.includes('localhost') || hostValue.startsWith('127.0.0.1');
-    const proto = forwardedProto === 'http' || forwardedProto === 'https'
-      ? forwardedProto
-      : isLocal
-        ? 'http'
-        : 'https';
-    const dynamicUrl = normalizeSiteUrl(`${proto}://${hostValue}`);
-    if (dynamicUrl) return dynamicUrl;
-  }
-
-  const envSiteUrl = normalizeSiteUrl(process.env.VITE_SITE_URL || '');
-  if (envSiteUrl) return envSiteUrl;
-  if (process.env.VERCEL_URL) {
-    const vercelUrl = normalizeSiteUrl(`https://${process.env.VERCEL_URL}`);
-    if (vercelUrl) return vercelUrl;
-  }
-  return 'http://localhost:5173';
-};
+const resolveSiteUrl = () => SITE_URL;
 
 const buildPageUrl = (siteUrl, routeBase, id = '') => {
   const normalizedBase = normalizeRouteBase(routeBase, '/');
   const trimmedId = String(id || '').trim();
   if (!trimmedId) {
+    if (normalizedBase === '/en') return `${siteUrl}/en/`;
     return normalizedBase === '/' ? `${siteUrl}/` : `${siteUrl}${normalizedBase}`;
   }
   return `${siteUrl}${normalizedBase}/${encodeURIComponent(trimmedId)}`;
@@ -220,7 +182,35 @@ const buildPageUrl = (siteUrl, routeBase, id = '') => {
 
 const getRouteTitle = (routeBase) => {
   const normalizedRoute = normalizeRouteBase(routeBase, '/');
-  return ROUTE_TITLES[normalizedRoute] || '';
+  const routeWithoutLanguage = normalizedRoute === '/en'
+    ? '/'
+    : normalizedRoute.startsWith('/en/')
+      ? normalizedRoute.slice(3)
+      : normalizedRoute;
+  return ROUTE_TITLES[routeWithoutLanguage] || '';
+};
+
+const getRouteLanguage = (routeBase) => {
+  const normalizedRoute = normalizeRouteBase(routeBase, '/');
+  return normalizedRoute === '/en' || normalizedRoute.startsWith('/en/') ? 'en' : 'ar';
+};
+
+const getRouteAlternates = (routeBase) => {
+  const normalizedRoute = normalizeRouteBase(routeBase, '/');
+  const routeWithoutLanguage = normalizedRoute === '/en'
+    ? '/'
+    : normalizedRoute.startsWith('/en/')
+      ? normalizedRoute.slice(3)
+      : normalizedRoute;
+  if (!localizedRouteSet.has(routeWithoutLanguage)) return [];
+
+  const arabicUrl = `${SITE_URL}${routeWithoutLanguage}`;
+  const englishUrl = `${SITE_URL}${routeWithoutLanguage === '/' ? '/en/' : `/en${routeWithoutLanguage}`}`;
+  return [
+    { language: 'ar', url: arabicUrl },
+    { language: 'en', url: englishUrl },
+    { language: 'x-default', url: arabicUrl },
+  ];
 };
 
 const getImagePath = (item, type) => {
@@ -361,7 +351,9 @@ export default async function handler(request, response) {
   const type = rawType === 'project' || rawType === 'home' || rawType === 'tender' ? rawType : 'news';
   const routeBase = request?.query?.routeBase ?? request?.query?.routebase ?? '';
 
-  const siteUrl = resolveSiteUrl(request);
+  const siteUrl = resolveSiteUrl();
+  const language = getRouteLanguage(routeBase);
+  const hreflangAlternates = id ? [] : getRouteAlternates(routeBase);
   const rawApiBase = process.env.VITE_API_BASE_URL || 'https://backend.ascww.org/api';
   const apiBase = rawApiBase.startsWith('/') ? `${siteUrl}${rawApiBase}` : rawApiBase;
 
@@ -410,16 +402,25 @@ export default async function handler(request, response) {
   let html = loadHtmlTemplate();
   html = html.replace(/<title>.*?<\/title>/is, '');
   html = html.replace(/<link[^>]+rel=["']canonical["'][^>]*>/gi, '');
+  html = html.replace(/<link[^>]+rel=["']alternate["'][^>]*>/gi, '');
   html = html.replace(/<meta[^>]+name=["']description["'][^>]*>/gi, '');
+  html = html.replace(/<meta[^>]+name=["']robots["'][^>]*>/gi, '');
   html = html.replace(/<meta[^>]+property=["']og:[^"']*["'][^>]*>/gi, '');
   html = html.replace(/<meta[^>]+name=["']twitter:[^"']*["'][^>]*>/gi, '');
   html = html.replace(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '');
+  html = html.replace(/<html\b([^>]*)>/i, (match, attributes) => {
+    const cleanedAttributes = attributes.replace(/\s+lang=["'][^"']*["']/i, '').replace(/\s+dir=["'][^"']*["']/i, '');
+    return `<html${cleanedAttributes} lang="${language}" dir="${language === 'en' ? 'ltr' : 'rtl'}">`;
+  });
 
   const safeTitle = escapeHtmlAttr(meta.title);
   const safeDescription = escapeHtmlAttr(meta.description);
   const safeImage = escapeHtmlAttr(meta.image);
   const safeUrl = escapeHtmlAttr(meta.url);
   const safeImageAlt = escapeHtmlAttr(`صورة ${meta.title}`);
+  const hreflangTags = hreflangAlternates
+    .map(({ language: alternateLanguage, url }) => `<link data-rh="true" rel="alternate" hreflang="${alternateLanguage}" href="${escapeHtmlAttr(url)}" />`)
+    .join('');
 
   const orgJsonLd = {
     ...ORG_SCHEMA,
@@ -431,7 +432,7 @@ export default async function handler(request, response) {
     '@type': 'WebSite',
     '@id': `${siteUrl}/#website`,
     url: `${siteUrl}/`,
-    inLanguage: 'ar-EG',
+    inLanguage: language === 'en' ? 'en' : 'ar-EG',
     name: SITE_TITLE,
     description: HOME_DESCRIPTION,
     publisher: {
@@ -445,7 +446,7 @@ export default async function handler(request, response) {
     url: meta.url,
     name: meta.title,
     description: meta.description,
-    inLanguage: 'ar-EG',
+    inLanguage: language === 'en' ? 'en' : 'ar-EG',
     isPartOf: {
       '@id': `${siteUrl}/#website`,
     },
@@ -459,31 +460,32 @@ export default async function handler(request, response) {
 
   const metaTags = `
     <title>${safeTitle}</title>
-    <meta name="description" content="${safeDescription}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href="${safeUrl}" />
-    <meta property="og:type" content="${entityConfig.ogType}" />
-    <meta property="og:locale" content="ar_EG" />
-    <meta property="og:site_name" content="${escapeHtmlAttr(SITE_TITLE)}" />
-    <meta property="og:title" content="${safeTitle}" />
-    <meta property="og:description" content="${safeDescription}" />
-    <meta property="og:url" content="${safeUrl}" />
-    <meta property="og:image" content="${safeImage}" />
-    <meta property="og:image:url" content="${safeImage}" />
-    <meta property="og:image:secure_url" content="${safeImage}" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="${entityConfig.imageWidth}" />
-    <meta property="og:image:height" content="${entityConfig.imageHeight}" />
-    <meta property="og:image:alt" content="${safeImageAlt}" />
-    <meta name="twitter:card" content="${entityConfig.twitterCard}" />
-    <meta name="twitter:title" content="${safeTitle}" />
-    <meta name="twitter:description" content="${safeDescription}" />
-    <meta name="twitter:image" content="${safeImage}" />
-    <meta name="twitter:image:src" content="${safeImage}" />
-    <meta name="twitter:image:alt" content="${safeImageAlt}" />
-    <script type="application/ld+json">${safeWebsiteJsonLd}</script>
-    <script type="application/ld+json">${safeOrgJsonLd}</script>
-    <script type="application/ld+json">${safeWebpageJsonLd}</script>
+    <meta data-rh="true" name="description" content="${safeDescription}" />
+    <meta data-rh="true" name="robots" content="index, follow, max-image-preview:large" />
+    <link data-rh="true" rel="canonical" href="${safeUrl}" />
+    ${hreflangTags}
+    <meta data-rh="true" property="og:type" content="${entityConfig.ogType}" />
+    <meta data-rh="true" property="og:locale" content="${language === 'en' ? 'en_US' : 'ar_EG'}" />
+    <meta data-rh="true" property="og:site_name" content="${escapeHtmlAttr(SITE_TITLE)}" />
+    <meta data-rh="true" property="og:title" content="${safeTitle}" />
+    <meta data-rh="true" property="og:description" content="${safeDescription}" />
+    <meta data-rh="true" property="og:url" content="${safeUrl}" />
+    <meta data-rh="true" property="og:image" content="${safeImage}" />
+    <meta data-rh="true" property="og:image:url" content="${safeImage}" />
+    <meta data-rh="true" property="og:image:secure_url" content="${safeImage}" />
+    <meta data-rh="true" property="og:image:type" content="image/png" />
+    <meta data-rh="true" property="og:image:width" content="${entityConfig.imageWidth}" />
+    <meta data-rh="true" property="og:image:height" content="${entityConfig.imageHeight}" />
+    <meta data-rh="true" property="og:image:alt" content="${safeImageAlt}" />
+    <meta data-rh="true" name="twitter:card" content="${entityConfig.twitterCard}" />
+    <meta data-rh="true" name="twitter:title" content="${safeTitle}" />
+    <meta data-rh="true" name="twitter:description" content="${safeDescription}" />
+    <meta data-rh="true" name="twitter:image" content="${safeImage}" />
+    <meta data-rh="true" name="twitter:image:src" content="${safeImage}" />
+    <meta data-rh="true" name="twitter:image:alt" content="${safeImageAlt}" />
+    <script data-rh="true" type="application/ld+json">${safeWebsiteJsonLd}</script>
+    <script data-rh="true" type="application/ld+json">${safeOrgJsonLd}</script>
+    <script data-rh="true" type="application/ld+json">${safeWebpageJsonLd}</script>
   `;
 
   html = html.replace('</head>', `${metaTags}</head>`);
