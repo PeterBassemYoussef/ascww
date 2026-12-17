@@ -6,6 +6,8 @@ import { fileURLToPath } from 'url';
 import ssrHandler from './api/ssr.js';
 import sitemapHandler from './api/sitemap.js';
 import { isGoogleIndexInspectionPath } from './server/google-index-inspection-path.js';
+import localizedRoutePaths from './src/constants/localized-route-paths.json' with { type: 'json' };
+import sitemapPaths from './src/constants/sitemap-routes.json' with { type: 'json' };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -470,6 +472,20 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === '/en') {
+    res.statusCode = 308;
+    res.setHeader('Location', `/en/${requestUrl.search}`);
+    res.end();
+    return;
+  }
+
+  if (pathname.length > 1 && pathname !== '/en/' && pathname.endsWith('/')) {
+    res.statusCode = 308;
+    res.setHeader('Location', `${pathname.replace(/\/+$/, '')}${requestUrl.search}`);
+    res.end();
+    return;
+  }
+
   if (pathname === '/api/img' && (req.method === 'GET' || req.method === 'HEAD')) {
     await handleImageRequest(req, res, requestUrl);
     return;
@@ -515,9 +531,17 @@ const server = http.createServer(async (req, res) => {
     ['/alltenders', { type: 'tender', routeBase: '/alltenders' }],
   ]);
 
-  const archiveMetaConfig = archiveMetaRoutes.get(pathname);
+  const pagePathname = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const isEnglishPage = pagePathname === '/en' || pagePathname.startsWith('/en/');
+  const unlocalizedPagePath = pagePathname === '/en'
+    ? '/'
+    : isEnglishPage
+      ? pagePathname.slice(3) || '/'
+      : pagePathname;
+
+  const archiveMetaConfig = archiveMetaRoutes.get(unlocalizedPagePath);
   if (archiveMetaConfig) {
-    const ssrReq = { query: { type: archiveMetaConfig.type, routeBase: archiveMetaConfig.routeBase }, headers: req.headers };
+    const ssrReq = { query: { type: archiveMetaConfig.type, routeBase: pagePathname }, headers: req.headers };
     const ssrRes = createSsrResponseAdapter(res);
     await ssrHandler(ssrReq, ssrRes);
     return;
@@ -569,17 +593,18 @@ const server = http.createServer(async (req, res) => {
     '/forKids',
     '/toWomen',
   ]);
-  if (homeMetaPaths.has(pathname)) {
-    const routeBase = pathname === '/index.html' ? '/' : pathname;
+  const knownStaticMetaPaths = new Set([...homeMetaPaths, ...localizedRoutePaths, ...sitemapPaths]);
+  if (knownStaticMetaPaths.has(pagePathname) || knownStaticMetaPaths.has(unlocalizedPagePath)) {
+    const routeBase = pagePathname === '/index.html' ? '/' : pagePathname;
     const ssrReq = { query: { type: 'home', routeBase }, headers: req.headers };
     const ssrRes = createSsrResponseAdapter(res);
     await ssrHandler(ssrReq, ssrRes);
     return;
   }
 
-  const newsMatch = pathname.match(/^\/(news|news-company)\/([^/]+)$/);
+  const newsMatch = unlocalizedPagePath.match(/^\/(news|news-company)\/([^/]+)$/);
   if (newsMatch) {
-    const routeBase = `/${newsMatch[1]}`;
+    const routeBase = `${isEnglishPage ? '/en' : ''}/${newsMatch[1]}`;
     const id = newsMatch[2];
     const ssrReq = { query: { id, type: 'news', routeBase }, headers: req.headers };
     const ssrRes = createSsrResponseAdapter(res);
@@ -587,9 +612,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const projectMatch = pathname.match(/^\/(projects|projects-company)\/([^/]+)$/);
+  const projectMatch = unlocalizedPagePath.match(/^\/(projects|projects-company)\/([^/]+)$/);
   if (projectMatch) {
-    const routeBase = `/${projectMatch[1]}`;
+    const routeBase = `${isEnglishPage ? '/en' : ''}/${projectMatch[1]}`;
     const id = projectMatch[2];
     const ssrReq = { query: { id, type: 'project', routeBase }, headers: req.headers };
     const ssrRes = createSsrResponseAdapter(res);
@@ -597,9 +622,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const tenderMatch = pathname.match(/^\/(tenders|allTenders|alltenders)\/([^/]+)$/);
+  const tenderMatch = unlocalizedPagePath.match(/^\/(tenders|allTenders|alltenders)\/([^/]+)$/);
   if (tenderMatch) {
-    const routeBase = `/${tenderMatch[1]}`;
+    const routeBase = `${isEnglishPage ? '/en' : ''}/${tenderMatch[1]}`;
     const id = tenderMatch[2];
     const ssrReq = { query: { id, type: 'tender', routeBase }, headers: req.headers };
     const ssrRes = createSsrResponseAdapter(res);

@@ -15,6 +15,7 @@
     "start": "node --env-file-if-exists=.env.production server.js",
     "start:prod": "node --env-file-if-exists=.env.production server.js",
     "typecheck": "tsc --noEmit",
+    "test:localized-seo": "node --test tests/localized-seo.test.js",
     "test:google-inspection": "node --test tests/google-index-inspection.test.js tests/google-index-inspection-routing.test.js",
     "validate:sitemap": "node scripts/validate-sitemap.js",
     "build:css": "tailwindcss -i ./src/input.css -o ./css/tailwind.generated.css --minify",
