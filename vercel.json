@@ -1,11 +1,26 @@
 {
   "outputDirectory": "dist",
+  "proxy": {
+    "entrypoint": "vercel-proxy.js",
+    "matcher": [
+      "/api/:path*",
+      "/Api/:path*",
+      "/aPi/:path*",
+      "/apI/:path*",
+      "/APi/:path*",
+      "/ApI/:path*",
+      "/aPI/:path*",
+      "/API/:path*"
+    ]
+  },
   "functions": {
     "api/gallery/[name].js": {
       "includeFiles": "public/gallery-manifest.json"
     }
   },
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/sitemap-:part.xml", "destination": "/api/sitemap?part=:part" },
     { "source": "/news/:id", "destination": "/api/ssr?type=news&id=:id&routeBase=/news" },
     { "source": "/news-company/:id", "destination": "/api/ssr?type=news&id=:id&routeBase=/news-company" },
     { "source": "/projects/:id", "destination": "/api/ssr?type=project&id=:id&routeBase=/projects" },
